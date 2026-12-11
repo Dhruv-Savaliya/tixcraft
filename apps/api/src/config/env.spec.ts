@@ -1,0 +1,41 @@
+import { validateEnv, parseCorsOrigins } from './env';
+
+describe('validateEnv', () => {
+  it('applies safe defaults for local development', () => {
+    const env = validateEnv({});
+    expect(env.NODE_ENV).toBe('development');
+    expect(env.PORT).toBe(4000);
+    expect(env.CORS_ORIGIN).toBe('http://localhost:3000');
+  });
+
+  it('rejects invalid database URL scheme', () => {
+    expect(() =>
+      validateEnv({
+        DATABASE_URL: 'mysql://localhost:3306/tixcraft',
+      }),
+    ).toThrow(/Database URL must start with postgresql:\/\/ or postgres:\/\//);
+  });
+
+  it('rejects short JWT_SECRET when provided', () => {
+    expect(() =>
+      validateEnv({
+        JWT_SECRET: 'too-short',
+      }),
+    ).toThrow(/JWT_SECRET must be at least 32 characters/);
+  });
+
+  it('requires DATABASE_URL in production', () => {
+    expect(() =>
+      validateEnv({
+        NODE_ENV: 'production',
+      }),
+    ).toThrow(/DATABASE_URL is required in production/);
+  });
+
+  it('parses comma-separated CORS origins cleanly', () => {
+    expect(parseCorsOrigins('http://localhost:3000, https://tixcraft.example.com ')).toEqual([
+      'http://localhost:3000',
+      'https://tixcraft.example.com',
+    ]);
+  });
+});

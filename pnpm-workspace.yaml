@@ -1,0 +1,13 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+allowBuilds:
+  '@parcel/watcher': true
+  '@prisma/engines': true
+  '@scarf/scarf': false
+  prisma: true
+minimumReleaseAgeExclude:
+  - '@playwright/test@1.66.0'
+  - lucide-react@1.90.0
+  - playwright-core@1.66.0
+  - playwright@1.66.0

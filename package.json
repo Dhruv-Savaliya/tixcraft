@@ -1,0 +1,36 @@
+{
+  "name": "tixcraft",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tixcraft — Engineered for experiences. Event Ticket Booking System.",
+  "packageManager": "pnpm@11.15.0",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @tixcraft/api --filter @tixcraft/web dev",
+    "dev:web": "pnpm --filter @tixcraft/web dev",
+    "dev:api": "pnpm --filter @tixcraft/api dev",
+    "build": "pnpm --filter @tixcraft/contracts build && pnpm --filter @tixcraft/api build && pnpm --filter @tixcraft/web build",
+    "lint": "pnpm --filter @tixcraft/contracts lint && pnpm --filter @tixcraft/api lint && pnpm --filter @tixcraft/web lint",
+    "typecheck": "pnpm --filter @tixcraft/contracts typecheck && pnpm --filter @tixcraft/api typecheck && pnpm --filter @tixcraft/web typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "pnpm test:unit && pnpm test:integration && pnpm test:e2e",
+    "test:unit": "pnpm --filter @tixcraft/api test:unit && pnpm --filter @tixcraft/web test:unit",
+    "test:integration": "pnpm --filter @tixcraft/api test:integration",
+    "test:e2e": "pnpm --filter @tixcraft/api test:e2e && pnpm --filter @tixcraft/web test:e2e",
+    "db:generate": "pnpm --filter @tixcraft/api db:generate",
+    "db:migrate": "pnpm --filter @tixcraft/api db:migrate",
+    "db:seed": "node -e \"console.error('Deferred until Phase 3: db:seed will be implemented with Users and env-configured Admin bootstrap.'); process.exit(1);\"",
+    "db:studio": "pnpm --filter @tixcraft/api db:studio"
+  },
+  "devDependencies": {
+    "@tixcraft/eslint-config": "workspace:*",
+    "@tixcraft/typescript-config": "workspace:*",
+    "eslint": "^9.39.5",
+    "prettier": "^3.8.1",
+    "typescript": "^5.9.3"
+  }
+}

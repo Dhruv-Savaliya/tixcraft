@@ -1,0 +1,20 @@
+export const USER_ROLES = ['CUSTOMER', 'ADMIN'] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+
+export const BOOKING_STATUSES = ['CONFIRMED', 'CANCELLED'] as const;
+export type BookingStatus = (typeof BOOKING_STATUSES)[number];
+
+export interface HealthResponse {
+  status: 'ok';
+}
+
+export interface ReadinessResponse {
+  status: 'ok' | 'degraded';
+  database: 'up' | 'down';
+}
+
+export interface ApiErrorResponse {
+  statusCode: number;
+  code: string;
+  message: string;
+}

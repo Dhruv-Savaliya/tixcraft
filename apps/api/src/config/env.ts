@@ -1,0 +1,62 @@
+import { z } from 'zod';
+
+const optionalPostgresUrl = z
+  .string()
+  .trim()
+  .optional()
+  .transform((val) => (val === '' ? undefined : val))
+  .refine(
+    (val) => val === undefined || val.startsWith('postgresql://') || val.startsWith('postgres://'),
+    { message: 'Database URL must start with postgresql:// or postgres://' },
+  );
+
+export const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+    CORS_ORIGIN: z.string().trim().min(1).default('http://localhost:3000'),
+    DATABASE_URL: optionalPostgresUrl,
+    DIRECT_URL: optionalPostgresUrl,
+    TEST_DATABASE_URL: optionalPostgresUrl,
+    JWT_SECRET: z
+      .string()
+      .optional()
+      .transform((val) => (val === '' ? undefined : val)),
+    JWT_EXPIRES_IN: z.string().trim().min(1).default('1h'),
+  })
+  .superRefine((data, ctx) => {
+    if (data.JWT_SECRET !== undefined && data.JWT_SECRET.length < 32) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['JWT_SECRET'],
+        message: 'JWT_SECRET must be at least 32 characters when configured',
+      });
+    }
+    if (data.NODE_ENV === 'production' && !data.DATABASE_URL) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['DATABASE_URL'],
+        message: 'DATABASE_URL is required in production',
+      });
+    }
+  });
+
+export type AppEnv = z.infer<typeof envSchema>;
+
+export function validateEnv(rawEnv: Record<string, unknown>): AppEnv {
+  const parsed = envSchema.safeParse(rawEnv);
+  if (!parsed.success) {
+    const details = parsed.error.issues
+      .map((issue) => `${issue.path.join('.') || 'env'}: ${issue.message}`)
+      .join('; ');
+    throw new Error(`Invalid environment configuration: ${details}`);
+  }
+  return parsed.data;
+}
+
+export function parseCorsOrigins(rawOrigin: string): string[] {
+  return rawOrigin
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter((origin) => origin.length > 0);
+}

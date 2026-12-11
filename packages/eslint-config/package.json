@@ -1,0 +1,15 @@
+{
+  "name": "@tixcraft/eslint-config",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./base": "./base.mjs",
+    "./nestjs": "./nestjs.mjs"
+  },
+  "dependencies": {
+    "@eslint/js": "^9.39.4",
+    "globals": "^16.4.0",
+    "typescript-eslint": "^8.56.0"
+  }
+}
