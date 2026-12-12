@@ -24,7 +24,7 @@
     "test:e2e": "pnpm --filter @tixcraft/api test:e2e && pnpm --filter @tixcraft/web test:e2e",
     "db:generate": "pnpm --filter @tixcraft/api db:generate",
     "db:migrate": "pnpm --filter @tixcraft/api db:migrate",
-    "db:seed": "node -e \"console.error('Deferred until Phase 3: db:seed will be implemented with Users and env-configured Admin bootstrap.'); process.exit(1);\"",
+    "db:seed": "pnpm --filter @tixcraft/api db:seed",
     "db:studio": "pnpm --filter @tixcraft/api db:studio"
   },
   "devDependencies": {
