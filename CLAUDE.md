@@ -28,18 +28,18 @@ Design and animation skills (Frontend Design, Impeccable, Emil Kowalski, GSAP, T
 
 ## Commands (run from repo root)
 
-| Task                            | Command                                                             |
-| ------------------------------- | ------------------------------------------------------------------- |
-| Install                         | `pnpm install` then `pnpm db:generate`                              |
-| Dev servers                     | `pnpm dev:api` (port 4000), `pnpm dev:web` (port 3000)              |
-| Lint / types / format           | `pnpm lint`, `pnpm typecheck`, `pnpm format:check`                  |
-| API unit                        | `pnpm --filter @tixcraft/api test:unit`                             |
-| API HTTP e2e (mocked DB)        | `pnpm --filter @tixcraft/api test:e2e`                              |
-| API integration (real Postgres) | `pnpm test:integration` (needs `TEST_DATABASE_URL`)                 |
-| Web unit                        | `pnpm --filter @tixcraft/web test:unit`                             |
-| Web e2e                         | `pnpm --filter @tixcraft/web test:e2e`                              |
-| Migrate / seed admin            | `pnpm db:migrate`, `pnpm db:seed` (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) |
-| Full build                      | `pnpm build`                                                        |
+| Task                            | Command                                                                                                                   |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Install                         | `pnpm install` then `pnpm db:generate`                                                                                    |
+| Dev servers                     | `pnpm dev:api` (port 4000), `pnpm dev:web` (port 3000)                                                                    |
+| Lint / types / format           | `pnpm lint`, `pnpm typecheck`, `pnpm format:check`                                                                        |
+| API unit                        | `pnpm --filter @tixcraft/api test:unit`                                                                                   |
+| API HTTP e2e (mocked DB)        | `pnpm --filter @tixcraft/api test:e2e`                                                                                    |
+| API integration (real Postgres) | `pnpm test:integration` (needs `TEST_DATABASE_URL`)                                                                       |
+| Web unit                        | `pnpm --filter @tixcraft/web test:unit`                                                                                   |
+| Web e2e                         | `pnpm --filter @tixcraft/web test:e2e`                                                                                    |
+| Migrate / seed admin            | `pnpm db:migrate` (deploy; `db:migrate:dev` only to author a migration), `pnpm db:seed` (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) |
+| Full build                      | `pnpm build`                                                                                                              |
 
 After changing `packages/contracts`, run `pnpm build:contracts`. Run prettier before committing (`pnpm format`); CI fails on `format:check`.
 

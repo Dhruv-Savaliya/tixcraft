@@ -24,6 +24,7 @@
     "test:e2e": "pnpm --filter @tixcraft/api test:e2e && pnpm --filter @tixcraft/web test:e2e",
     "db:generate": "pnpm --filter @tixcraft/api db:generate",
     "db:migrate": "pnpm --filter @tixcraft/api db:migrate",
+    "db:migrate:dev": "pnpm --filter @tixcraft/api db:migrate:dev",
     "db:seed": "pnpm --filter @tixcraft/api db:seed",
     "db:studio": "pnpm --filter @tixcraft/api db:studio"
   },

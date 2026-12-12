@@ -70,7 +70,7 @@ jobs:
           SQL
 
       - name: Apply database migrations to CI PostgreSQL
-        run: pnpm --filter @tixcraft/api db:migrate:deploy
+        run: pnpm --filter @tixcraft/api db:migrate
 
       - name: Format check
         run: pnpm format:check
