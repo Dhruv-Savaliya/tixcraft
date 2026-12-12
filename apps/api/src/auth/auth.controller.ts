@@ -1,13 +1,21 @@
-import { Body, Controller, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { LoginResponse, UserSummary } from '@tixcraft/contracts';
+import type { Request, Response } from 'express';
+import { AppException } from '../common/errors/app.exception';
 import { LoginDto, RegisterDto } from './auth.dto';
 import { AuthService } from './auth.service';
+import { OriginGuard } from './origin.guard';
+import { clearRefreshCookie, readRefreshCookie, setRefreshCookie } from './refresh-cookie';
+import { SessionService, type Session } from './session.service';
 
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly sessions: SessionService,
+  ) {}
 
   @Post('register')
   register(@Body() dto: RegisterDto): Promise<UserSummary> {
@@ -16,7 +24,46 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(200)
-  login(@Body() dto: LoginDto): Promise<LoginResponse> {
-    return this.auth.login(dto.email, dto.password);
+  async login(
+    @Body() dto: LoginDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<LoginResponse> {
+    return this.respond(res, await this.auth.login(dto.email, dto.password));
+  }
+
+  @Post('refresh')
+  @HttpCode(200)
+  @UseGuards(OriginGuard)
+  async refresh(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<LoginResponse> {
+    const token = readRefreshCookie(req);
+    if (!token) {
+      throw new AppException(401, 'UNAUTHENTICATED', 'Session expired. Please sign in again');
+    }
+    try {
+      return this.respond(res, await this.sessions.rotate(token));
+    } catch (error) {
+      clearRefreshCookie(res);
+      throw error;
+    }
+  }
+
+  @Post('logout')
+  @HttpCode(204)
+  @UseGuards(OriginGuard)
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<void> {
+    const token = readRefreshCookie(req);
+    if (token) {
+      await this.sessions.end(token);
+    }
+    clearRefreshCookie(res);
+  }
+
+  /** The refresh token travels only in the HttpOnly cookie, never in the JSON body. */
+  private respond(res: Response, session: Session): LoginResponse {
+    setRefreshCookie(res, session.refreshToken);
+    return { accessToken: session.accessToken, user: session.user };
   }
 }

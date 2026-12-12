@@ -34,11 +34,13 @@ describe('Auth sessions (e2e, mocked persistence)', () => {
     });
     return request(app.getHttpServer())
       .post('/api/auth/login')
-      .send({ email: 'a@b.co', password: 'Secret123!' });
+      .send({ email: 'a@b.co', password: 'Secret123!' })
+      .then((r) => r);
   }
 
   it('login keeps the body contract and sets an HttpOnly refresh cookie', async () => {
-    const res = await (await login()).expect(200);
+    const res = await login();
+    expect(res.status).toBe(200);
 
     expect(Object.keys(res.body).sort()).toEqual(['accessToken', 'user']);
     const cookie = cookieOf(res);

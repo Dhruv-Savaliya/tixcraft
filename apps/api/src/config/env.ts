@@ -27,7 +27,7 @@ export const envSchema = z
       .string()
       .optional()
       .transform((val) => (val === '' ? undefined : val)),
-    JWT_EXPIRES_IN: z.string().trim().min(1).default('1h'),
+    JWT_EXPIRES_IN: z.string().trim().min(1).default('15m'),
   })
   .superRefine((data, ctx) => {
     if (data.JWT_SECRET !== undefined && data.JWT_SECRET.length < 32) {

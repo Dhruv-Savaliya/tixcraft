@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
-import type { LoginResponse, UserSummary } from '@tixcraft/contracts';
+import type { UserSummary } from '@tixcraft/contracts';
 import { AppException } from '../common/errors/app.exception';
 import { PrismaService } from '../database/prisma.service';
+import { SessionService, type Session } from './session.service';
 
 const BCRYPT_ROUNDS = 10;
 
@@ -11,7 +11,7 @@ const BCRYPT_ROUNDS = 10;
 export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly jwt: JwtService,
+    private readonly sessions: SessionService,
   ) {}
 
   async register(email: string, password: string): Promise<UserSummary> {
@@ -30,7 +30,7 @@ export class AuthService {
     }
   }
 
-  async login(email: string, password: string): Promise<LoginResponse> {
+  async login(email: string, password: string): Promise<Session> {
     const user = await this.prisma.client.user.findUnique({
       where: { email: normalizeEmail(email) },
     });
@@ -38,8 +38,7 @@ export class AuthService {
     if (!user || !valid) {
       throw new AppException(401, 'UNAUTHENTICATED', 'Invalid email or password');
     }
-    const accessToken = await this.jwt.signAsync({ sub: user.id, role: user.role });
-    return { accessToken, user: toSummary(user) };
+    return this.sessions.start(toSummary(user));
   }
 }
 

@@ -1,14 +1,17 @@
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { AuthService } from './auth.service';
+import { SessionService } from './session.service';
 
 type UserRow = { id: string; email: string; passwordHash: string; role: 'CUSTOMER' | 'ADMIN' };
 
 function setup() {
   const user = { create: jest.fn(), findUnique: jest.fn() };
-  const prisma = { client: { user } };
-  const jwt = new JwtService({ secret: 'x'.repeat(32), signOptions: { expiresIn: '1h' } });
-  const service = new AuthService(prisma as never, jwt);
+  const refreshToken = { create: jest.fn().mockResolvedValue({}) };
+  const prisma = { client: { user, refreshToken } };
+  const jwt = new JwtService({ secret: 'x'.repeat(32), signOptions: { expiresIn: '15m' } });
+  const sessions = new SessionService(prisma as never, jwt, () => new Date());
+  const service = new AuthService(prisma as never, sessions);
   return { service, user, jwt };
 }
 
