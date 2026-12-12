@@ -44,3 +44,7 @@ pnpm-debug.log*
 
 # local TLS certificates
 certs/
+
+# Local Claude Code state (skills live in ~/.claude, outside the repo)
+.claude/
+skills-lock.json
