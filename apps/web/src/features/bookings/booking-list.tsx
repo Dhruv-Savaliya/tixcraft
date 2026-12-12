@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useState } from 'react';
 import type { BookingResponse } from '@tixcraft/contracts';
 import { Button } from '@/components/ui/button';
@@ -9,6 +10,7 @@ import { LoadMore } from '@/components/ui/load-more';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { usePagedQuery } from '@/hooks/use-paged-query';
+import { cn } from '@/lib/cn';
 import { useRequireAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/authed-request';
 import { formatDateTime, formatInr } from '@/lib/format';
@@ -39,7 +41,12 @@ export function BookingList() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold tracking-tight">My bookings</h1>
+      <header className="space-y-1">
+        <h1 className="text-4xl font-semibold">My bookings</h1>
+        <p className="text-[var(--tix-muted)]">
+          Your reservations, newest first. You can cancel any time before an event starts.
+        </p>
+      </header>
 
       {cancel.isError && (
         <p
@@ -59,66 +66,93 @@ export function BookingList() {
         />
       )}
       {query.items?.length === 0 && (
-        <p className="rounded-2xl border border-dashed border-[var(--tix-border)] p-8 text-center text-[var(--tix-muted)]">
-          No bookings yet. Browse upcoming events to get started.
-        </p>
+        <div className="rounded-2xl border border-dashed border-[var(--tix-border)] p-10 text-center">
+          <p className="text-lg font-semibold">No bookings yet</p>
+          <p className="mt-1 text-[var(--tix-muted)]">
+            Reserve seats for an upcoming event and it will show up here.
+          </p>
+          <Link
+            href="/events"
+            className="mt-4 inline-flex min-h-10 items-center rounded-lg bg-[var(--tix-primary)] px-4 py-2 text-sm font-medium text-[var(--tix-on-primary)] hover:bg-[var(--tix-primary-hover)]"
+          >
+            Browse events
+          </Link>
+        </div>
       )}
 
       <ul className="space-y-4">
-        {query.items?.map((booking) => (
-          <li
-            key={booking.id}
-            className="space-y-3 rounded-2xl border border-[var(--tix-border)] bg-[var(--tix-surface)] p-5"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <h2 className="text-lg font-semibold">{booking.event?.name}</h2>
+        {query.items?.map((booking) => {
+          const cancelled = booking.status === 'CANCELLED';
+          return (
+            <li
+              key={booking.id}
+              className={cn(
+                'tix-ticket grid [--tix-tear:50%] sm:grid-cols-[1fr_auto]',
+                cancelled && 'opacity-75',
+              )}
+            >
+              <div className="space-y-1 p-5">
+                <h2 className="text-xl leading-snug font-semibold">{booking.event?.name}</h2>
                 <p className="text-sm text-[var(--tix-muted)]">
-                  {booking.event?.venue} · {booking.event && formatDateTime(booking.event.startsAt)}
+                  {booking.event?.venue}
+                  {booking.event && ` · ${formatDateTime(booking.event.startsAt)}`}
+                </p>
+                <p className="pt-2 text-xs text-[var(--tix-muted)]">
+                  Booked {formatDateTime(booking.bookedAt)}
+                  {cancelled &&
+                    booking.cancelledAt &&
+                    ` · Cancelled on ${formatDateTime(booking.cancelledAt)}`}
                 </p>
               </div>
-              <StatusBadge tone={booking.status === 'CONFIRMED' ? 'success' : 'error'}>
-                {booking.status === 'CONFIRMED' ? 'Confirmed' : 'Cancelled'}
-              </StatusBadge>
-            </div>
-            <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
-              <div>
-                <dt className="text-[var(--tix-muted)]">Tickets</dt>
-                <dd className="font-medium">{booking.ticketCount}</dd>
+
+              <div className="tix-tear mx-5 sm:hidden" />
+              <div className="flex flex-row items-center justify-between gap-4 p-5 sm:min-w-56 sm:flex-col sm:items-end sm:justify-center sm:border-l sm:border-dashed sm:border-[var(--tix-border)]">
+                <StatusBadge tone={cancelled ? 'muted' : 'success'}>
+                  {cancelled ? 'Cancelled' : 'Confirmed'}
+                </StatusBadge>
+                <dl className="text-right">
+                  <dt className="sr-only">Tickets</dt>
+                  <dd className="text-sm text-[var(--tix-muted)]">
+                    {booking.ticketCount} {booking.ticketCount === 1 ? 'ticket' : 'tickets'}
+                  </dd>
+                  <dt className="text-xs text-[var(--tix-muted)]">Total at booking</dt>
+                  <dd
+                    className="text-lg font-semibold"
+                    style={{ fontFamily: 'var(--tix-font-display)' }}
+                  >
+                    {formatInr(booking.totalPriceMinor)}
+                  </dd>
+                </dl>
               </div>
-              <div>
-                <dt className="text-[var(--tix-muted)]">Total paid at booking</dt>
-                <dd className="font-medium">{formatInr(booking.totalPriceMinor)}</dd>
-              </div>
-              <div>
-                <dt className="text-[var(--tix-muted)]">Booked</dt>
-                <dd className="font-medium">{formatDateTime(booking.bookedAt)}</dd>
-              </div>
-            </dl>
-            {canCancel(booking) &&
-              (confirming === booking.id ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm">Release these seats?</span>
-                  <Button disabled={cancel.isPending} onClick={() => cancel.mutate(booking.id)}>
-                    Yes, cancel
-                  </Button>
-                  <Button variant="secondary" onClick={() => setConfirming(null)}>
-                    Keep booking
-                  </Button>
+
+              {canCancel(booking) && (
+                <div className="col-span-full border-t border-[var(--tix-border)] p-4 sm:px-5">
+                  {confirming === booking.id ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm">Release these seats?</span>
+                      <Button disabled={cancel.isPending} onClick={() => cancel.mutate(booking.id)}>
+                        Yes, cancel
+                      </Button>
+                      <Button variant="secondary" onClick={() => setConfirming(null)}>
+                        Keep booking
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        cancel.reset();
+                        setConfirming(booking.id);
+                      }}
+                    >
+                      Cancel booking
+                    </Button>
+                  )}
                 </div>
-              ) : (
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    cancel.reset();
-                    setConfirming(booking.id);
-                  }}
-                >
-                  Cancel booking
-                </Button>
-              ))}
-          </li>
-        ))}
+              )}
+            </li>
+          );
+        })}
       </ul>
       <LoadMore hasMore={query.hasMore} loading={query.loadingMore} onClick={query.loadMore} />
     </div>
