@@ -1,6 +1,5 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import type { BookingResponse, EventResponse } from '@tixcraft/contracts';
 import { Button } from '@/components/ui/button';
@@ -10,6 +9,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useRequireAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/authed-request';
 import { formatInr, rupeesToMinor } from '@/lib/format';
+import { LoadMore } from '@/components/ui/load-more';
+import { usePagedQuery } from '@/hooks/use-paged-query';
 import { listEvents, type EventFilters } from '@/services/events';
 import { BookingDialog } from './booking-dialog';
 import { EventCard } from './event-card';
@@ -45,9 +46,9 @@ export function EventsBrowser() {
   const [booking, setBooking] = useState<EventResponse | null>(null);
   const [confirmation, setConfirmation] = useState<string | null>(null);
 
-  const query = useQuery({
+  const query = usePagedQuery({
     queryKey: ['events', applied],
-    queryFn: () => listEvents(token ?? '', applied),
+    fetchPage: (cursor) => listEvents(token ?? '', applied, cursor),
     enabled: Boolean(token),
   });
 
@@ -134,18 +135,19 @@ export function EventsBrowser() {
           retrying={query.isFetching}
         />
       )}
-      {query.data && query.data.length === 0 && (
+      {query.items && query.items.length === 0 && (
         <p className="rounded-2xl border border-dashed border-[var(--tix-border)] p-8 text-center text-[var(--tix-muted)]">
           No events found. Try clearing the filters.
         </p>
       )}
-      {query.data && query.data.length > 0 && (
+      {query.items && query.items.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {query.data.map((event) => (
+          {query.items.map((event) => (
             <EventCard key={event.id} event={event} onBook={setBooking} />
           ))}
         </div>
       )}
+      <LoadMore hasMore={query.hasMore} loading={query.loadingMore} onClick={query.loadMore} />
 
       {booking && (
         <BookingDialog event={booking} onClose={() => setBooking(null)} onBooked={onBooked} />

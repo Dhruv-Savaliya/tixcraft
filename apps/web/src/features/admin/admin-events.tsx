@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import type { EventResponse } from '@tixcraft/contracts';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useRequireAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/authed-request';
 import { formatDateTime, formatInr } from '@/lib/format';
+import { LoadMore } from '@/components/ui/load-more';
+import { usePagedQuery } from '@/hooks/use-paged-query';
 import { addSeats, deleteEvent, listEvents } from '@/services/events';
 import { EventFormDialog } from './event-form-dialog';
 
@@ -28,9 +30,9 @@ export function AdminEvents() {
   const [seatsError, setSeatsError] = useState<string>();
   const isAdmin = user?.role === 'ADMIN';
 
-  const query = useQuery({
+  const query = usePagedQuery({
     queryKey: ['events', 'admin'],
-    queryFn: () => listEvents(token ?? ''),
+    fetchPage: (cursor) => listEvents(token ?? '', {}, cursor),
     enabled: Boolean(token) && isAdmin,
   });
 
@@ -94,13 +96,13 @@ export function AdminEvents() {
           retrying={query.isFetching}
         />
       )}
-      {query.data?.length === 0 && (
+      {query.items?.length === 0 && (
         <p className="rounded-2xl border border-dashed border-[var(--tix-border)] p-8 text-center text-[var(--tix-muted)]">
           No upcoming events. Create one to get started.
         </p>
       )}
 
-      {query.data && query.data.length > 0 && (
+      {query.items && query.items.length > 0 && (
         <div className="overflow-x-auto rounded-2xl border border-[var(--tix-border)] bg-[var(--tix-surface)]">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-[var(--tix-border)] text-[var(--tix-muted)]">
@@ -114,7 +116,7 @@ export function AdminEvents() {
               </tr>
             </thead>
             <tbody>
-              {query.data.map((event) => (
+              {query.items.map((event) => (
                 <tr key={event.id} className="border-b border-[var(--tix-border)] last:border-0">
                   <td className="p-3">{event.eventCode}</td>
                   <td className="p-3">
@@ -154,6 +156,7 @@ export function AdminEvents() {
           </table>
         </div>
       )}
+      <LoadMore hasMore={query.hasMore} loading={query.loadingMore} onClick={query.loadMore} />
 
       {modal?.kind === 'form' && <EventFormDialog event={modal.event} onClose={close} />}
 

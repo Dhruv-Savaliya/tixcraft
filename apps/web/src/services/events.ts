@@ -1,5 +1,5 @@
 import type { BookingResponse, EventResponse } from '@tixcraft/contracts';
-import { authedRequest } from '@/lib/authed-request';
+import { authedPage, authedRequest } from '@/lib/authed-request';
 
 export interface EventFilters {
   name?: string;
@@ -25,15 +25,25 @@ const send = (method: string, body?: unknown): RequestInit => ({
   ...(body !== undefined && { body: JSON.stringify(body) }),
 });
 
-export function listEvents(token: string, filters: EventFilters = {}) {
+/** Page size for event grids (divisible by the 1/2/3-column layouts). */
+export const EVENTS_PAGE_SIZE = 12;
+
+export function listEvents(token: string, filters: EventFilters = {}, cursor?: string) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
     if (value !== undefined && value !== '') {
       params.set(key, String(value));
     }
   }
-  const query = params.toString();
-  return authedRequest<EventResponse[]>(token, query ? `/events/search?${query}` : '/events');
+  params.set('limit', String(EVENTS_PAGE_SIZE));
+  if (cursor) {
+    params.set('cursor', cursor);
+  }
+  const hasFilters = [...params.keys()].some((key) => key !== 'limit' && key !== 'cursor');
+  return authedPage<EventResponse>(
+    token,
+    `${hasFilters ? '/events/search' : '/events'}?${params.toString()}`,
+  );
 }
 
 export const createEvent = (token: string, body: EventDetails & { seatsAvailable: number }) =>

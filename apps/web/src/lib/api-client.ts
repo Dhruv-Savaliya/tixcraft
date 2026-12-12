@@ -17,6 +17,28 @@ export async function apiRequest<TResponse>(
   path: string,
   init: RequestInit = {},
 ): Promise<TResponse> {
+  return (await apiFetch<TResponse>(path, init)).body;
+}
+
+export interface Page<TItem> {
+  items: TItem[];
+  /** Opaque cursor for the next page; undefined on the last page. */
+  nextCursor: string | undefined;
+}
+
+/** List endpoints return a plain array and put the next-page cursor in X-Next-Cursor. */
+export async function apiRequestPage<TItem>(
+  path: string,
+  init: RequestInit = {},
+): Promise<Page<TItem>> {
+  const { body, headers } = await apiFetch<TItem[]>(path, init);
+  return { items: body, nextCursor: headers.get('X-Next-Cursor') ?? undefined };
+}
+
+async function apiFetch<TResponse>(
+  path: string,
+  init: RequestInit,
+): Promise<{ body: TResponse; headers: Headers }> {
   const baseUrl = getApiBaseUrl();
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   const url = `${baseUrl}${normalizedPath}`;
@@ -57,7 +79,7 @@ export async function apiRequest<TResponse>(
     );
   }
 
-  return body as TResponse;
+  return { body: body as TResponse, headers: response.headers };
 }
 
 function isApiErrorResponse(value: unknown): value is ApiErrorResponse {

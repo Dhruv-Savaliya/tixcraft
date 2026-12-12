@@ -25,6 +25,7 @@ Complete a working Incubyte assessment: all 11 REST endpoints with validation, R
 - `@nestjs/jwt` v11 and `bcryptjs` chosen for CJS/Jest compatibility and no native builds.
 - **Auth sessions (13 Dec, user-approved):** 15-min access JWT held in memory only; 7-day single-use refresh token in an HttpOnly, SameSite=Lax cookie scoped to `/api/auth`, stored server-side as a SHA-256 hash. Rotation claims the old token with one atomic `UPDATE ... WHERE revoked_at IS NULL`; replaying a used token revokes its whole family. `/auth/refresh` and `/auth/logout` (extra to the 11 required routes) check `Origin` against `CORS_ORIGIN` (CSRF). Auth routes limited to `AUTH_RATE_LIMIT` (default 10) per IP per minute via `@nestjs/throttler` (429 `RATE_LIMITED`). Hashing stays bcryptjs (cost 10). Known gap: two tabs refreshing at the same instant look like reuse and sign out; no grace window yet.
 - **Migration `20261212200000_refresh_tokens`** must be applied to the dev DB (`pnpm db:migrate`) before local login works; CI applies it to its own DB.
+- **Events pagination (13 Dec, user-approved):** `GET /events` and `/events/search` take `limit` (1-100, default 20) and an opaque keyset `cursor` over `(startsAt, id)`; body stays an array, next cursor in `X-Next-Cursor` (exposed via CORS); bad cursor/limit = 400. All paging is server-side. Web uses shared `usePagedQuery` hook + `LoadMore` component (page size 12); reuse them for bookings. Event update/soft-delete now take the event row lock like booking/cancel.
 
 ## Open work (priority order)
 

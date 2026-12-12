@@ -152,7 +152,7 @@ describe('EventsBrowser', () => {
   });
 
   it('keeps filters when loading more and restarts from page one on a new search', async () => {
-    vi.mocked(fetch).mockResolvedValue(jsonPage([sampleEvent()], 'cur-1'));
+    vi.mocked(fetch).mockImplementation(async () => jsonPage([sampleEvent()], 'cur-1'));
     const user = userEvent.setup();
     renderApp(<EventsBrowser />);
     await screen.findByText('Tech Conference');
