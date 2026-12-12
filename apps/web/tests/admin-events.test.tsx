@@ -107,4 +107,29 @@ describe('AdminEvents', () => {
     expect(await screen.findByText('Jazz Night')).toBeInTheDocument();
     expect(String(vi.mocked(fetch).mock.calls[1]?.[0])).toContain('cursor=cur-9');
   });
+
+  it('flags low stock and sold-out events in the seats column', async () => {
+    seedSession('ADMIN');
+    vi.mocked(fetch).mockResolvedValue(
+      json([
+        sampleEvent({ id: 'e1', name: 'Plenty', seatsAvailable: 50 }),
+        sampleEvent({ id: 'e2', name: 'Almost Gone', seatsAvailable: 3 }),
+        sampleEvent({ id: 'e3', name: 'All Booked', seatsAvailable: 0 }),
+      ]),
+    );
+    renderApp(<AdminEvents />);
+
+    const rows = await screen.findAllByRole('row');
+    const row = (name: string) => rows.find((r) => within(r).queryByText(name)) as HTMLElement;
+    expect(within(row('Plenty')).queryByText(/low|sold out/i)).not.toBeInTheDocument();
+    expect(within(row('Almost Gone')).getByText('Low')).toBeInTheDocument();
+    expect(within(row('All Booked')).getByText('Sold out')).toBeInTheDocument();
+  });
+
+  it('explains access denial and links nowhere sensitive', () => {
+    seedSession('CUSTOMER');
+    renderApp(<AdminEvents />);
+    expect(screen.getByRole('heading', { name: /access denied/i })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(/only administrators/i);
+  });
 });
