@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BookingList } from '@/features/bookings/booking-list';
-import { apiError, json, renderApp, sampleBooking, seedSession } from './helpers';
+import { apiError, json, jsonPage, renderApp, sampleBooking, seedSession } from './helpers';
 
 describe('BookingList', () => {
   beforeEach(() => {
@@ -69,5 +69,28 @@ describe('BookingList', () => {
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent('Event has already started'),
     );
+  });
+
+  it('pages on the server: Load more sends the cursor and appends older bookings', async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(jsonPage([sampleBooking()], 'cur-b1'))
+      .mockResolvedValueOnce(
+        jsonPage([
+          sampleBooking({ id: 'b9', event: { ...sampleBooking().event, name: 'Old Gig' } }),
+        ]),
+      );
+    const user = userEvent.setup();
+    renderApp(<BookingList />);
+    await screen.findByText('Tech Conference');
+    expect(new URL(String(vi.mocked(fetch).mock.calls[0]?.[0])).searchParams.get('limit')).toBe(
+      '10',
+    );
+
+    await user.click(screen.getByRole('button', { name: /load more/i }));
+
+    expect(await screen.findByText('Old Gig')).toBeInTheDocument();
+    expect(screen.getByText('Tech Conference')).toBeInTheDocument();
+    expect(String(vi.mocked(fetch).mock.calls[1]?.[0])).toContain('cursor=cur-b1');
+    expect(screen.queryByRole('button', { name: /load more/i })).not.toBeInTheDocument();
   });
 });
