@@ -160,7 +160,7 @@ export class EventsService {
     const clauses: object[] = [base];
     if (page.cursor) {
       const after = decodeCursor(page.cursor);
-      const startsAt = new Date(after.startsAt);
+      const startsAt = new Date(after.at);
       clauses.push({ OR: [{ startsAt: { gt: startsAt } }, { startsAt, id: { gt: after.id } }] });
     }
     const rows = await this.prisma.client.event.findMany({
@@ -171,7 +171,7 @@ export class EventsService {
     const items = rows.slice(0, limit).map(toEventResponse);
     const last = items[items.length - 1];
     return rows.length > limit && last
-      ? { items, nextCursor: encodeCursor({ startsAt: last.startsAt, id: last.id }) }
+      ? { items, nextCursor: encodeCursor({ at: last.startsAt, id: last.id }) }
       : { items };
   }
 

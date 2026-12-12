@@ -4,7 +4,8 @@ export const DEFAULT_LIMIT = 20;
 export const MAX_LIMIT = 100;
 
 export interface CursorPosition {
-  startsAt: string;
+  /** Value of the sort column (an ISO timestamp), e.g. startsAt or bookedAt. */
+  at: string;
   id: string;
 }
 
@@ -17,11 +18,9 @@ export interface Page<T> {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const invalid = () => new AppException(400, 'VALIDATION_ERROR', 'cursor is invalid');
 
-/** Opaque, URL-safe keyset cursor over (startsAt, id). Clients must not parse it. */
+/** Opaque, URL-safe keyset cursor over (timestamp, id). Clients must not parse it. */
 export function encodeCursor(position: CursorPosition): string {
-  return Buffer.from(JSON.stringify({ s: position.startsAt, i: position.id })).toString(
-    'base64url',
-  );
+  return Buffer.from(JSON.stringify({ s: position.at, i: position.id })).toString('base64url');
 }
 
 export function decodeCursor(cursor: string): CursorPosition {
@@ -40,5 +39,5 @@ export function decodeCursor(cursor: string): CursorPosition {
   ) {
     throw invalid();
   }
-  return { startsAt: s, id: i };
+  return { at: s, id: i };
 }

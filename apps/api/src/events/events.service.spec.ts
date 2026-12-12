@@ -116,7 +116,7 @@ describe('EventsService.listUpcoming (server-side keyset pagination)', () => {
     expect(event.findMany.mock.calls[0][0].take).toBe(3);
     expect(page.items.map((e) => e.id)).toEqual([uid(1), uid(2)]);
     expect(decodeCursor(page.nextCursor ?? '')).toEqual({
-      startsAt: '2027-01-02T10:00:00.000Z',
+      at: '2027-01-02T10:00:00.000Z',
       id: uid(2),
     });
   });
@@ -124,7 +124,7 @@ describe('EventsService.listUpcoming (server-side keyset pagination)', () => {
   it('continues strictly after the cursor position (startsAt, then id)', async () => {
     const { service, event } = setup();
     event.findMany.mockResolvedValue([]);
-    const cursor = encodeCursor({ startsAt: '2027-01-02T10:00:00.000Z', id: uid(2) });
+    const cursor = encodeCursor({ at: '2027-01-02T10:00:00.000Z', id: uid(2) });
 
     await service.listUpcoming({ cursor });
 
