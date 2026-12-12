@@ -32,6 +32,19 @@ describe('PostgreSQL database readiness & schema constraints (integration)', () 
     await expect(prismaService.checkConnection()).resolves.toBe(true);
   });
 
+  it('has Row Level Security enabled on application and migration tables', async () => {
+    const rows = await prismaService.client.$queryRaw<
+      Array<{ tablename: string; rowsecurity: boolean }>
+    >`SELECT tablename, rowsecurity FROM pg_tables WHERE schemaname = 'public' AND tablename IN ('users', 'events', 'bookings', '_prisma_migrations') ORDER BY tablename`;
+
+    expect(rows).toEqual([
+      { tablename: '_prisma_migrations', rowsecurity: true },
+      { tablename: 'bookings', rowsecurity: true },
+      { tablename: 'events', rowsecurity: true },
+      { tablename: 'users', rowsecurity: true },
+    ]);
+  });
+
   it('enforces nonnegative seats_available check constraint at database level', async () => {
     await expect(
       prismaService.client.event.create({
