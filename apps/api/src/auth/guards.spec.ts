@@ -23,7 +23,10 @@ describe('JwtAuthGuard', () => {
   });
 
   it('rejects a token signed with another secret', async () => {
-    const forged = await new JwtService({ secret: 'y'.repeat(32) }).signAsync({ sub: 'u', role: 'ADMIN' });
+    const forged = await new JwtService({ secret: 'y'.repeat(32) }).signAsync({
+      sub: 'u',
+      role: 'ADMIN',
+    });
     await expect(
       guard.canActivate(ctx({ headers: { authorization: `Bearer ${forged}` } })),
     ).rejects.toMatchObject({ status: 401 });
@@ -61,7 +64,11 @@ describe('RolesGuard', () => {
   });
 
   it('allows an ADMIN and routes without role metadata', () => {
-    expect(guard.canActivate(ctx({ user: { id: 'u', role: 'ADMIN' } }, Probe.prototype.adminOnly))).toBe(true);
-    expect(guard.canActivate(ctx({ user: { id: 'u', role: 'CUSTOMER' } }, Probe.prototype.open))).toBe(true);
+    expect(
+      guard.canActivate(ctx({ user: { id: 'u', role: 'ADMIN' } }, Probe.prototype.adminOnly)),
+    ).toBe(true);
+    expect(
+      guard.canActivate(ctx({ user: { id: 'u', role: 'CUSTOMER' } }, Probe.prototype.open)),
+    ).toBe(true);
   });
 });

@@ -18,3 +18,14 @@ export interface ApiErrorResponse {
   code: string;
   message: string;
 }
+
+export interface UserSummary {
+  id: string;
+  email: string;
+  role: UserRole;
+}
+
+export interface LoginResponse {
+  accessToken: string;
+  user: UserSummary;
+}

@@ -45,7 +45,9 @@ describe('AuthService.login', () => {
     const passwordHash = await bcrypt.hash('Secret123!', 4);
     ctx.user.findUnique.mockImplementation(({ where }: { where: { email: string } }) =>
       Promise.resolve(
-        where.email === 'a@b.co' ? { id: 'u1', email: 'a@b.co', passwordHash, role: 'ADMIN' } : null,
+        where.email === 'a@b.co'
+          ? { id: 'u1', email: 'a@b.co', passwordHash, role: 'ADMIN' }
+          : null,
       ),
     );
     return ctx;
