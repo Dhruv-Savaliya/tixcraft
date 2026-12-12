@@ -66,6 +66,8 @@ describe('BookingList', () => {
     await user.click(await screen.findByRole('button', { name: /^cancel booking/i }));
     await user.click(await screen.findByRole('button', { name: /yes, cancel/i }));
 
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Event has already started'));
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('Event has already started'),
+    );
   });
 });

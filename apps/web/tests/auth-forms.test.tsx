@@ -32,7 +32,9 @@ describe('auth forms', () => {
   });
 
   it('shows the generic API error and keeps the typed email', async () => {
-    vi.mocked(fetch).mockResolvedValue(apiError(401, 'UNAUTHENTICATED', 'Invalid email or password'));
+    vi.mocked(fetch).mockResolvedValue(
+      apiError(401, 'UNAUTHENTICATED', 'Invalid email or password'),
+    );
     const user = userEvent.setup();
     renderApp(<LoginForm />);
 
@@ -70,7 +72,9 @@ describe('auth forms', () => {
   });
 
   it('register surfaces a duplicate email error from the API', async () => {
-    vi.mocked(fetch).mockResolvedValue(apiError(409, 'DUPLICATE_EMAIL', 'An account with this email already exists'));
+    vi.mocked(fetch).mockResolvedValue(
+      apiError(409, 'DUPLICATE_EMAIL', 'An account with this email already exists'),
+    );
     const user = userEvent.setup();
     renderApp(<RegisterForm />);
     await user.type(screen.getByLabelText(/email/i), 'a@b.co');

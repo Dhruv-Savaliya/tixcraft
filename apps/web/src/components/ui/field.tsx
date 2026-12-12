@@ -1,0 +1,34 @@
+import { useId, type InputHTMLAttributes } from 'react';
+import { cn } from '@/lib/cn';
+
+interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
+  label: string;
+  error?: string | undefined;
+}
+
+export function Field({ label, error, className, ...props }: FieldProps) {
+  const id = useId();
+  return (
+    <div className="space-y-1">
+      <label htmlFor={id} className="block text-sm font-medium">
+        {label}
+      </label>
+      <input
+        id={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        className={cn(
+          'min-h-10 w-full rounded-lg border border-[var(--tix-border)] bg-[var(--tix-surface)] px-3 py-2 text-sm text-[var(--tix-text)]',
+          error && 'border-[#B91C1C]',
+          className,
+        )}
+        {...props}
+      />
+      {error && (
+        <p id={`${id}-error`} className="text-sm text-[#B91C1C]">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

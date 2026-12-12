@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { HealthStatusCard } from '@/features/health/health-status-card';
 
 export default function HomePage() {
@@ -13,28 +14,19 @@ export default function HomePage() {
 
       <HealthStatusCard />
 
-      <section
-        aria-label="Implementation status"
-        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-      >
-        <article className="rounded-2xl border border-[var(--tix-border)] bg-[var(--tix-surface)] p-5">
-          <h2 className="text-sm font-semibold">Phase 1 — Foundation</h2>
-          <p className="mt-1 text-sm text-[var(--tix-muted)]">
-            Workspace, NestJS API, Prisma schema, Next.js SPA shell, and live health checks.
-          </p>
-        </article>
-        <article className="rounded-2xl border border-[var(--tix-border)] bg-[var(--tix-surface)] p-5">
-          <h2 className="text-sm font-semibold">Next TDD Slice — Auth</h2>
-          <p className="mt-1 text-sm text-[var(--tix-muted)]">
-            Registration, login, JWT verification, and customer/admin authorization (Phase 3).
-          </p>
-        </article>
-        <article className="rounded-2xl border border-[var(--tix-border)] bg-[var(--tix-surface)] p-5 sm:col-span-2 lg:col-span-1">
-          <h2 className="text-sm font-semibold">Core Flows Pending</h2>
-          <p className="mt-1 text-sm text-[var(--tix-muted)]">
-            Events CRUD/search, atomic booking, and owner-only cancellation will follow via TDD.
-          </p>
-        </article>
+      <section aria-label="Get started" className="flex flex-wrap gap-3">
+        <Link
+          href="/events"
+          className="rounded-lg bg-[#6D28D9] px-4 py-2 text-sm font-medium text-white hover:bg-[#5B21B6]"
+        >
+          Browse events
+        </Link>
+        <Link
+          href="/register"
+          className="rounded-lg border border-[var(--tix-border)] px-4 py-2 text-sm font-medium"
+        >
+          Create an account
+        </Link>
       </section>
     </div>
   );

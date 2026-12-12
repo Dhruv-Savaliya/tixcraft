@@ -1,6 +1,7 @@
 import { Ticket } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { MainNav } from './main-nav';
 
 interface AppShellProps {
   children: ReactNode;
@@ -23,26 +24,7 @@ export function AppShell({ children }: AppShellProps) {
             </span>
           </Link>
 
-          <nav aria-label="Primary" className="flex flex-wrap items-center gap-2 text-sm">
-            <Link
-              href="/"
-              className="rounded-lg px-3 py-1.5 font-medium text-[var(--tix-text)] hover:bg-slate-100 dark:hover:bg-slate-800"
-            >
-              System Status
-            </Link>
-            <span
-              aria-disabled="true"
-              className="rounded-lg px-3 py-1.5 text-[var(--tix-muted)] opacity-70"
-            >
-              Events (Phase 7)
-            </span>
-            <span
-              aria-disabled="true"
-              className="rounded-lg px-3 py-1.5 text-[var(--tix-muted)] opacity-70"
-            >
-              My Bookings (Phase 7)
-            </span>
-          </nav>
+          <MainNav />
         </div>
       </header>
 

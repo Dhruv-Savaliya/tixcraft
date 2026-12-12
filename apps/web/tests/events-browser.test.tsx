@@ -62,7 +62,10 @@ describe('EventsBrowser', () => {
     vi.mocked(fetch).mockImplementation(async (input, init) => {
       if (String(input).endsWith('/book')) {
         expect(JSON.parse(String(init?.body))).toEqual({ tickets: 3 });
-        return json({ id: 'b1', ticketCount: 3, totalPriceMinor: 150000, status: 'CONFIRMED' }, 201);
+        return json(
+          { id: 'b1', ticketCount: 3, totalPriceMinor: 150000, status: 'CONFIRMED' },
+          201,
+        );
       }
       return json([sampleEvent()]);
     });
@@ -93,9 +96,15 @@ describe('EventsBrowser', () => {
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: /confirm booking/i }));
 
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Not enough seats available');
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Not enough seats available',
+    );
     expect(screen.queryByText(/booking confirmed/i)).not.toBeInTheDocument();
-    await waitFor(() => expect(callsTo('/events').filter((c) => !urlOf(c).endsWith('/book')).length).toBeGreaterThan(1));
+    await waitFor(() =>
+      expect(callsTo('/events').filter((c) => !urlOf(c).endsWith('/book')).length).toBeGreaterThan(
+        1,
+      ),
+    );
   });
 
   it('rejects a fractional ticket quantity in the dialog without calling the API', async () => {

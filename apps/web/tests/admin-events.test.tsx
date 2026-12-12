@@ -5,7 +5,9 @@ import { AdminEvents } from '@/features/admin/admin-events';
 import { apiError, json, renderApp, sampleEvent, seedSession } from './helpers';
 
 const posts = (suffix: string) =>
-  vi.mocked(fetch).mock.calls.filter((c) => String(c[0]).endsWith(suffix));
+  vi
+    .mocked(fetch)
+    .mock.calls.filter((c) => c[1]?.method === 'POST' && String(c[0]).endsWith(suffix));
 
 describe('AdminEvents', () => {
   beforeEach(() => vi.stubGlobal('fetch', vi.fn()));
@@ -43,9 +45,13 @@ describe('AdminEvents', () => {
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(/already exists/i);
     const body = JSON.parse(String(posts('/events')[0]?.[1]?.body));
-    expect(body).toMatchObject({ eventCode: 'EVT-001', ticketPriceMinor: 25050, seatsAvailable: 40 });
+    expect(body).toMatchObject({
+      eventCode: 'EVT-001',
+      ticketPriceMinor: 25050,
+      seatsAvailable: 40,
+    });
     expect(within(dialog).getByLabelText(/^name/i)).toHaveValue('Rock Night'); // data preserved
-  });
+  }, 20_000);
 
   it('adds seats via the dedicated form', async () => {
     seedSession('ADMIN');

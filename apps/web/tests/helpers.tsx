@@ -1,13 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { vi } from 'vitest';
 import { AuthProvider } from '@/lib/auth';
 
-export const push = vi.fn();
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push, replace: push }),
-}));
+export { push } from './router-mock';
 
 export const SESSION_KEY = 'tixcraft.session';
 
