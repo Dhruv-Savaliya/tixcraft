@@ -1,0 +1,111 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality-and-tests:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: tixcraft
+          POSTGRES_PASSWORD: tixcraft_ci_password
+          POSTGRES_DB: tixcraft_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U tixcraft -d tixcraft_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    env:
+      NODE_ENV: test
+      PORT: 4000
+      CORS_ORIGIN: http://localhost:3000
+      DATABASE_URL: postgresql://tixcraft:tixcraft_ci_password@localhost:5432/tixcraft_test
+      DIRECT_URL: postgresql://tixcraft:tixcraft_ci_password@localhost:5432/tixcraft_test
+      TEST_DATABASE_URL: postgresql://tixcraft:tixcraft_ci_password@localhost:5432/tixcraft_test?schema=public
+      JWT_SECRET: ci-only-jwt-secret-not-for-production-0123456789
+      NEXT_PUBLIC_API_URL: http://localhost:4000/api
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.15.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm db:generate
+
+      - name: Simulate Supabase API roles and default privileges
+        env:
+          PGPASSWORD: tixcraft_ci_password
+        run: |
+          psql -h localhost -U tixcraft -d tixcraft_test -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE service_role NOLOGIN;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO anon, authenticated, service_role;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;
+          SQL
+
+      - name: Apply database migrations to CI PostgreSQL
+        run: pnpm --filter @tixcraft/api db:migrate:deploy
+
+      - name: Format check
+        run: pnpm format:check
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Build contracts and typecheck apps
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test:unit
+
+      - name: API end-to-end tests
+        run: pnpm --filter @tixcraft/api test:e2e
+
+      - name: PostgreSQL integration tests
+        env:
+          FORCE_COLOR: '0'
+        run: |
+          pnpm test:integration > integration.log 2>&1 && status=0 || status=$?
+          cat integration.log
+          if [ "$status" -ne 0 ]; then
+            summary=$(grep -E 'Error|Expected|Received|expect\(|test/' integration.log | head -30 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Integration test failure::${summary}"
+          fi
+          exit "$status"
+
+      - name: Build all packages and apps
+        env:
+          NODE_ENV: production
+        run: pnpm build
+
+      - name: Install Chromium
+        run: pnpm --filter @tixcraft/web exec playwright install --with-deps chromium
+
+      - name: Web end-to-end tests
+        run: pnpm --filter @tixcraft/web test:e2e
