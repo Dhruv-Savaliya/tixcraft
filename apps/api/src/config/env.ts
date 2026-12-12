@@ -18,10 +18,11 @@ export const envSchema = z
     DATABASE_URL: optionalPostgresUrl,
     DIRECT_URL: optionalPostgresUrl,
     TEST_DATABASE_URL: optionalPostgresUrl,
-    DATABASE_SSL_CA: z
+    DATABASE_SSL_CA_PATH: z
       .string()
+      .trim()
       .optional()
-      .transform((val) => (val ? val.replace(/\\n/g, '\n') : undefined)),
+      .transform((val) => (val === '' ? undefined : val)),
     JWT_SECRET: z
       .string()
       .optional()

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -37,6 +38,19 @@ export function buildPgPoolConfig(databaseUrl: string, caCertificate?: string): 
   };
 }
 
+export function loadSslCaCertificate(certificatePath: string | undefined): string | undefined {
+  if (!certificatePath) {
+    return undefined;
+  }
+  try {
+    return readFileSync(certificatePath, 'utf8');
+  } catch {
+    throw new Error(
+      `DATABASE_SSL_CA_PATH is set but the certificate at "${certificatePath}" cannot be read`,
+    );
+  }
+}
+
 @Injectable()
 export class PrismaService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(PrismaService.name);
@@ -46,10 +60,12 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
   constructor(private readonly configService: ConfigService<AppEnv, true>) {
     const databaseUrl = this.configService.get('DATABASE_URL', { infer: true });
     if (databaseUrl) {
-      const caCertificate = this.configService.get('DATABASE_SSL_CA', { infer: true });
+      const caCertificate = loadSslCaCertificate(
+        this.configService.get('DATABASE_SSL_CA_PATH', { infer: true }),
+      );
       if (!caCertificate && !databaseUrl.includes('localhost')) {
         this.logger.warn(
-          'DATABASE_SSL_CA is not set; remote TLS connections are encrypted but the server certificate is not verified.',
+          'DATABASE_SSL_CA_PATH is not set; remote TLS connections are encrypted but the server certificate is not verified.',
         );
       }
       this.pool = new Pool(buildPgPoolConfig(databaseUrl, caCertificate));
