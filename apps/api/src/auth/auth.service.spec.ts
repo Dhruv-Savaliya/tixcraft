@@ -1,0 +1,75 @@
+import { JwtService } from '@nestjs/jwt';
+import * as bcrypt from 'bcryptjs';
+import { AuthService } from './auth.service';
+
+type UserRow = { id: string; email: string; passwordHash: string; role: 'CUSTOMER' | 'ADMIN' };
+
+function setup() {
+  const user = { create: jest.fn(), findUnique: jest.fn() };
+  const prisma = { client: { user } };
+  const jwt = new JwtService({ secret: 'x'.repeat(32), signOptions: { expiresIn: '1h' } });
+  const service = new AuthService(prisma as never, jwt);
+  return { service, user, jwt };
+}
+
+describe('AuthService.register', () => {
+  it('normalizes email, hashes the password and always creates a CUSTOMER', async () => {
+    const { service, user } = setup();
+    user.create.mockImplementation(({ data }: { data: Omit<UserRow, 'id'> }) =>
+      Promise.resolve({ id: 'u1', ...data }),
+    );
+
+    const result = await service.register('  Alice@Example.COM ', 'Secret123!');
+
+    expect(result).toEqual({ id: 'u1', email: 'alice@example.com', role: 'CUSTOMER' });
+    const data = user.create.mock.calls[0][0].data;
+    expect(data.role).toBe('CUSTOMER');
+    expect(data.passwordHash).not.toBe('Secret123!');
+    expect(await bcrypt.compare('Secret123!', data.passwordHash)).toBe(true);
+  });
+
+  it('rejects a duplicate email with 409 DUPLICATE_EMAIL', async () => {
+    const { service, user } = setup();
+    user.create.mockRejectedValue(Object.assign(new Error('unique'), { code: 'P2002' }));
+
+    await expect(service.register('a@b.co', 'Secret123!')).rejects.toMatchObject({
+      status: 409,
+      response: { code: 'DUPLICATE_EMAIL' },
+    });
+  });
+});
+
+describe('AuthService.login', () => {
+  async function seeded() {
+    const ctx = setup();
+    const passwordHash = await bcrypt.hash('Secret123!', 4);
+    ctx.user.findUnique.mockImplementation(({ where }: { where: { email: string } }) =>
+      Promise.resolve(
+        where.email === 'a@b.co' ? { id: 'u1', email: 'a@b.co', passwordHash, role: 'ADMIN' } : null,
+      ),
+    );
+    return ctx;
+  }
+
+  it('returns a verifiable JWT and the user without a password hash', async () => {
+    const { service, jwt } = await seeded();
+
+    const result = await service.login('A@B.co', 'Secret123!');
+
+    expect(result.user).toEqual({ id: 'u1', email: 'a@b.co', role: 'ADMIN' });
+    const payload = await jwt.verifyAsync<{ sub: string; role: string }>(result.accessToken);
+    expect(payload).toMatchObject({ sub: 'u1', role: 'ADMIN' });
+  });
+
+  it.each([
+    ['wrong password', 'a@b.co', 'nope-nope-1'],
+    ['unknown email', 'zzz@b.co', 'Secret123!'],
+  ])('gives the same generic 401 for %s', async (_label, email, password) => {
+    const { service } = await seeded();
+
+    await expect(service.login(email, password)).rejects.toMatchObject({
+      status: 401,
+      response: { code: 'UNAUTHENTICATED', message: 'Invalid email or password' },
+    });
+  });
+});
