@@ -30,6 +30,16 @@ export const json = (body: unknown, status = 200) =>
     headers: { 'Content-Type': 'application/json' },
   });
 
+/** A list response whose X-Next-Cursor header says another page exists. */
+export const jsonPage = (body: unknown, nextCursor?: string) =>
+  new Response(JSON.stringify(body), {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(nextCursor && { 'X-Next-Cursor': nextCursor }),
+    },
+  });
+
 export const apiError = (statusCode: number, code: string, message: string) =>
   json({ statusCode, code, message }, statusCode);
 

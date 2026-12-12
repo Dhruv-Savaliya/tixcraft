@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EventsBrowser } from '@/features/events/events-browser';
-import { apiError, json, push, renderApp, sampleEvent, seedSession } from './helpers';
+import { apiError, json, jsonPage, push, renderApp, sampleEvent, seedSession } from './helpers';
 
 const urlOf = (call: unknown[]) => String(call[0]);
 const callsTo = (fragment: string) =>
@@ -127,5 +127,44 @@ describe('EventsBrowser', () => {
     renderApp(<EventsBrowser />);
     await waitFor(() => expect(push).toHaveBeenCalledWith('/login'));
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('pages on the server: Load more sends the cursor and appends the next page', async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(jsonPage([sampleEvent()], 'cur-1'))
+      .mockResolvedValueOnce(
+        jsonPage([sampleEvent({ id: 'e2', eventCode: 'EVT-002', name: 'Jazz Night' })]),
+      );
+    const user = userEvent.setup();
+    renderApp(<EventsBrowser />);
+    await screen.findByText('Tech Conference');
+    const first = new URL(urlOf(vi.mocked(fetch).mock.calls[0] ?? []));
+    expect(first.searchParams.get('limit')).toBe('12');
+    expect(first.searchParams.get('cursor')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: /load more/i }));
+
+    expect(await screen.findByText('Jazz Night')).toBeInTheDocument();
+    expect(screen.getByText('Tech Conference')).toBeInTheDocument();
+    const second = new URL(urlOf(vi.mocked(fetch).mock.calls[1] ?? []));
+    expect(second.searchParams.get('cursor')).toBe('cur-1');
+    expect(screen.queryByRole('button', { name: /load more/i })).not.toBeInTheDocument();
+  });
+
+  it('keeps filters when loading more and restarts from page one on a new search', async () => {
+    vi.mocked(fetch).mockResolvedValue(jsonPage([sampleEvent()], 'cur-1'));
+    const user = userEvent.setup();
+    renderApp(<EventsBrowser />);
+    await screen.findByText('Tech Conference');
+    await user.type(screen.getByLabelText(/^name/i), 'tech');
+    await user.click(screen.getByRole('button', { name: /search/i }));
+    await waitFor(() => expect(callsTo('/events/search')).toHaveLength(1));
+
+    await user.click(await screen.findByRole('button', { name: /load more/i }));
+
+    await waitFor(() => expect(callsTo('/events/search')).toHaveLength(2));
+    const url = new URL(urlOf(callsTo('/events/search')[1] ?? []));
+    expect(url.searchParams.get('name')).toBe('tech');
+    expect(url.searchParams.get('cursor')).toBe('cur-1');
   });
 });

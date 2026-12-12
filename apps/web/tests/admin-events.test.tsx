@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminEvents } from '@/features/admin/admin-events';
-import { apiError, json, renderApp, sampleEvent, seedSession } from './helpers';
+import { apiError, json, jsonPage, renderApp, sampleEvent, seedSession } from './helpers';
 
 const posts = (suffix: string) =>
   vi
@@ -89,5 +89,22 @@ describe('AdminEvents', () => {
     await waitFor(() =>
       expect(vi.mocked(fetch).mock.calls.some((c) => c[1]?.method === 'DELETE')).toBe(true),
     );
+  });
+
+  it('pages the admin list on the server with Load more', async () => {
+    seedSession('ADMIN');
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(jsonPage([sampleEvent()], 'cur-9'))
+      .mockResolvedValueOnce(
+        jsonPage([sampleEvent({ id: 'e2', eventCode: 'EVT-002', name: 'Jazz Night' })]),
+      );
+    const user = userEvent.setup();
+    renderApp(<AdminEvents />);
+    await screen.findByText('Tech Conference');
+
+    await user.click(screen.getByRole('button', { name: /load more/i }));
+
+    expect(await screen.findByText('Jazz Night')).toBeInTheDocument();
+    expect(String(vi.mocked(fetch).mock.calls[1]?.[0])).toContain('cursor=cur-9');
   });
 });
