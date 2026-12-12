@@ -5,7 +5,7 @@ import { Pool, type PoolConfig } from 'pg';
 import { PrismaClient } from '../generated/prisma/client';
 import type { AppEnv } from '../config/env';
 
-export function buildPgPoolConfig(databaseUrl: string): PoolConfig {
+export function buildPgPoolConfig(databaseUrl: string, caCertificate?: string): PoolConfig {
   const parsedUrl = new URL(databaseUrl);
   const sslMode = parsedUrl.searchParams.get('sslmode');
   const isSupabaseHost = parsedUrl.hostname.endsWith('supabase.com');
@@ -13,6 +13,12 @@ export function buildPgPoolConfig(databaseUrl: string): PoolConfig {
   let ssl: PoolConfig['ssl'];
   if (sslMode === 'verify-full' || sslMode === 'verify-ca') {
     ssl = { rejectUnauthorized: true };
+  } else if (caCertificate && (sslMode === 'require' || isSupabaseHost)) {
+    // Verified TLS: the provided CA (e.g. Supabase Root CA) must sign the server certificate.
+    if (sslMode === 'require') {
+      parsedUrl.searchParams.delete('sslmode');
+    }
+    ssl = { rejectUnauthorized: true, ca: caCertificate };
   } else if (sslMode === 'require' || isSupabaseHost) {
     // Remove sslmode=require from the raw string so pg does not override rejectUnauthorized=false
     // against Supabase pooler certificate chains.
@@ -40,7 +46,13 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
   constructor(private readonly configService: ConfigService<AppEnv, true>) {
     const databaseUrl = this.configService.get('DATABASE_URL', { infer: true });
     if (databaseUrl) {
-      this.pool = new Pool(buildPgPoolConfig(databaseUrl));
+      const caCertificate = this.configService.get('DATABASE_SSL_CA', { infer: true });
+      if (!caCertificate && !databaseUrl.includes('localhost')) {
+        this.logger.warn(
+          'DATABASE_SSL_CA is not set; remote TLS connections are encrypted but the server certificate is not verified.',
+        );
+      }
+      this.pool = new Pool(buildPgPoolConfig(databaseUrl, caCertificate));
       const adapter = new PrismaPg(this.pool);
       this.prismaClient = new PrismaClient({ adapter });
     }
