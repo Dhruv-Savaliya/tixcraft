@@ -86,7 +86,7 @@ describe('SessionService.rotate', () => {
 
     const session = await service.rotate('old-token');
 
-    expect(rows[0].revokedAt).toEqual(NOW);
+    expect(rows[0]?.revokedAt).toEqual(NOW);
     expect(session.refreshToken).not.toBe('old-token');
     expect(session.user).toEqual(user);
     expect(refreshToken.create.mock.calls[0][0].data.familyId).toBe('f1');
