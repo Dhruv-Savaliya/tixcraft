@@ -2,6 +2,7 @@ import { Ticket } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { MainNav } from './main-nav';
+import { SiteFooter } from './site-footer';
 import { ThemeSelector } from './theme-selector';
 
 interface AppShellProps {
@@ -50,6 +51,8 @@ export function AppShell({ children }: AppShellProps) {
       <main id="content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
         {children}
       </main>
+
+      <SiteFooter />
     </div>
   );
 }
