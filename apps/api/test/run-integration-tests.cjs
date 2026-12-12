@@ -19,6 +19,7 @@ const result = spawnSync(
     env: {
       ...process.env,
       NODE_ENV: 'test',
+      AUTH_RATE_LIMIT: '10000', // tests log in many times per minute
       DATABASE_URL: testDbUrl,
       DIRECT_URL: testDbUrl,
     },

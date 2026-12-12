@@ -6,6 +6,11 @@ describe('validateEnv', () => {
     expect(env.NODE_ENV).toBe('development');
     expect(env.PORT).toBe(4000);
     expect(env.CORS_ORIGIN).toBe('http://localhost:3000');
+    expect(env.AUTH_RATE_LIMIT).toBe(10);
+  });
+
+  it('rejects a non-positive AUTH_RATE_LIMIT', () => {
+    expect(() => validateEnv({ AUTH_RATE_LIMIT: '0' })).toThrow(/AUTH_RATE_LIMIT/);
   });
 
   it('accepts an optional DATABASE_SSL_CA_PATH and treats empty as unset', () => {

@@ -27,6 +27,7 @@ export const envSchema = z
       .string()
       .optional()
       .transform((val) => (val === '' ? undefined : val)),
+    AUTH_RATE_LIMIT: z.coerce.number().int().min(1).default(10),
     JWT_EXPIRES_IN: z.string().trim().min(1).default('15m'),
   })
   .superRefine((data, ctx) => {

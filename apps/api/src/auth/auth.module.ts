@@ -14,7 +14,12 @@ import { RolesGuard } from './roles.guard';
 @Module({
   imports: [
     // Per-IP budget for the auth routes only; the guard is attached in AuthController.
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 10 }]),
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<AppEnv, true>) => [
+        { ttl: 60_000, limit: config.get('AUTH_RATE_LIMIT', { infer: true }) },
+      ],
+    }),
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<AppEnv, true>) => {
