@@ -29,7 +29,12 @@ const bookingRow = (over: object = {}) => ({
 
 function setup() {
   const event = { findUnique: jest.fn(), update: jest.fn() };
-  const booking = { create: jest.fn(), findUnique: jest.fn(), findMany: jest.fn(), update: jest.fn() };
+  const booking = {
+    create: jest.fn(),
+    findUnique: jest.fn(),
+    findMany: jest.fn(),
+    update: jest.fn(),
+  };
   const tx = { event, booking, $queryRaw: jest.fn().mockResolvedValue([]) };
   const prisma = {
     client: { event, booking, $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) },
@@ -57,7 +62,12 @@ describe('BookingsService.book', () => {
       totalPriceMinor: BigInt(100000),
       status: 'CONFIRMED',
     });
-    expect(result).toMatchObject({ id: 'b1', ticketCount: 2, totalPriceMinor: 100000, status: 'CONFIRMED' });
+    expect(result).toMatchObject({
+      id: 'b1',
+      ticketCount: 2,
+      totalPriceMinor: 100000,
+      status: 'CONFIRMED',
+    });
     expect(typeof result.bookedAt).toBe('string');
   });
 
@@ -87,7 +97,10 @@ describe('BookingsService.book', () => {
   ])('rejects an event that is %s with 409', async (_l, over, code) => {
     const { service, event, booking } = setup();
     event.findUnique.mockResolvedValue(eventRow(over));
-    await expect(service.book('u1', 'e1', 1)).rejects.toMatchObject({ status: 409, response: { code } });
+    await expect(service.book('u1', 'e1', 1)).rejects.toMatchObject({
+      status: 409,
+      response: { code },
+    });
     expect(booking.create).not.toHaveBeenCalled();
   });
 
@@ -106,8 +119,8 @@ describe('BookingsService.listMine', () => {
     const result = await service.listMine('u1');
 
     expect(booking.findMany.mock.calls[0][0].where).toEqual({ userId: 'u1' });
-    expect(result[0].event).toMatchObject({ id: 'e1', name: 'Conf', venue: 'Hall' });
-    expect(result[0].totalPriceMinor).toBe(100000);
+    expect(result[0]?.event).toMatchObject({ id: 'e1', name: 'Conf', venue: 'Hall' });
+    expect(result[0]?.totalPriceMinor).toBe(100000);
   });
 });
 
@@ -115,7 +128,9 @@ describe('BookingsService.cancel', () => {
   const withBooking = (over: object = {}, ev: object = {}) => {
     const ctx = setup();
     ctx.booking.findUnique.mockResolvedValue({ ...bookingRow(over), event: eventRow(ev) });
-    ctx.booking.update.mockResolvedValue(bookingRow({ status: 'CANCELLED', cancelledAt: NOW, ...over }));
+    ctx.booking.update.mockResolvedValue(
+      bookingRow({ status: 'CANCELLED', cancelledAt: NOW, ...over }),
+    );
     return ctx;
   };
 

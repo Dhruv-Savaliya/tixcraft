@@ -1,0 +1,136 @@
+import { Inject, Injectable } from '@nestjs/common';
+import type { BookingResponse } from '@tixcraft/contracts';
+import { CLOCK, type Clock } from '../common/clock/clock';
+import { AppException } from '../common/errors/app.exception';
+import { PrismaService } from '../database/prisma.service';
+
+interface BookingRow {
+  id: string;
+  userId: string;
+  eventId: string;
+  ticketCount: number;
+  totalPriceMinor: bigint;
+  bookedAt: Date;
+  status: string;
+  cancelledAt: Date | null;
+}
+
+interface EventSummaryRow {
+  id: string;
+  eventCode: string;
+  name: string;
+  venue: string;
+  startsAt: Date;
+}
+
+function toBookingResponse(row: BookingRow, event?: EventSummaryRow | null): BookingResponse {
+  return {
+    id: row.id,
+    userId: row.userId,
+    eventId: row.eventId,
+    ticketCount: row.ticketCount,
+    totalPriceMinor: Number(row.totalPriceMinor), // bounded: price <= 1e9 * tickets <= 1e6
+    bookedAt: row.bookedAt.toISOString(),
+    status: row.status as BookingResponse['status'],
+    cancelledAt: row.cancelledAt ? row.cancelledAt.toISOString() : null,
+    ...(event && {
+      event: {
+        id: event.id,
+        eventCode: event.eventCode,
+        name: event.name,
+        venue: event.venue,
+        startsAt: event.startsAt.toISOString(),
+      },
+    }),
+  };
+}
+
+@Injectable()
+export class BookingsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(CLOCK) private readonly now: Clock,
+  ) {}
+
+  book(userId: string, eventId: string, tickets: number): Promise<BookingResponse> {
+    return this.prisma.client.$transaction(async (tx) => {
+      // Row lock: concurrent bookings of the same event queue here, so stock can never go negative.
+      await tx.$queryRaw`SELECT id FROM events WHERE id = ${eventId}::uuid FOR UPDATE`;
+      const event = await tx.event.findUnique({ where: { id: eventId } });
+      if (!event) {
+        throw new AppException(404, 'NOT_FOUND', 'Event not found');
+      }
+      if (event.deletedAt) {
+        throw new AppException(409, 'EVENT_UNAVAILABLE', 'Event is no longer available');
+      }
+      if (event.startsAt <= this.now()) {
+        throw new AppException(409, 'EVENT_STARTED', 'Event has already started');
+      }
+      if (event.seatsAvailable < tickets) {
+        throw new AppException(409, 'INSUFFICIENT_SEATS', 'Not enough seats available');
+      }
+
+      await tx.event.update({
+        where: { id: eventId },
+        data: { seatsAvailable: { decrement: tickets } },
+      });
+      const booking = await tx.booking.create({
+        data: {
+          userId,
+          eventId,
+          ticketCount: tickets,
+          totalPriceMinor: BigInt(event.ticketPriceMinor) * BigInt(tickets), // price snapshot
+          status: 'CONFIRMED',
+        },
+      });
+      return toBookingResponse(booking);
+    });
+  }
+
+  async listMine(userId: string): Promise<BookingResponse[]> {
+    const rows = await this.prisma.client.booking.findMany({
+      where: { userId },
+      include: { event: true },
+      orderBy: [{ bookedAt: 'desc' }, { id: 'asc' }],
+    });
+    return rows.map((row) => toBookingResponse(row, row.event));
+  }
+
+  cancel(userId: string, bookingId: string): Promise<BookingResponse> {
+    return this.prisma.client.$transaction(async (tx) => {
+      const preview = await tx.booking.findUnique({ where: { id: bookingId } });
+      if (!preview) {
+        throw new AppException(404, 'NOT_FOUND', 'Booking not found');
+      }
+      if (preview.userId !== userId) {
+        throw new AppException(403, 'FORBIDDEN', 'You can only cancel your own bookings');
+      }
+
+      // Same lock order as booking (event first); then re-read the booking under the lock.
+      await tx.$queryRaw`SELECT id FROM events WHERE id = ${preview.eventId}::uuid FOR UPDATE`;
+      const booking = await tx.booking.findUnique({
+        where: { id: bookingId },
+        include: { event: true },
+      });
+      if (!booking) {
+        throw new AppException(404, 'NOT_FOUND', 'Booking not found');
+      }
+      if (booking.status === 'CANCELLED') {
+        throw new AppException(409, 'ALREADY_CANCELLED', 'Booking is already cancelled');
+      }
+      if (booking.event.startsAt <= this.now()) {
+        throw new AppException(409, 'EVENT_STARTED', 'Event has already started');
+      }
+
+      const cancelled = await tx.booking.update({
+        where: { id: bookingId },
+        data: { status: 'CANCELLED', cancelledAt: this.now() },
+      });
+      await tx.event.update({
+        where: { id: booking.eventId },
+        data: { seatsAvailable: { increment: booking.ticketCount } },
+      });
+      return toBookingResponse(cancelled);
+    });
+  }
+}

@@ -53,11 +53,8 @@ describe('Events API authorization & validation (e2e, mocked persistence)', () =
     ['delete', `/api/events/${UUID}`],
     ['post', `/api/events/${UUID}/add-seats`],
   ] as const)('%s %s as CUSTOMER is 403 and writes nothing', async (method, url) => {
-    const res = await http()
-      [method](url)
-      .set('Authorization', `Bearer ${customer}`)
-      .send(body)
-      .expect(403);
+    const req = http()[method](url);
+    const res = await req.set('Authorization', `Bearer ${customer}`).send(body).expect(403);
     expect(res.body.code).toBe('FORBIDDEN');
     expect(event.create).not.toHaveBeenCalled();
     expect(event.update).not.toHaveBeenCalled();

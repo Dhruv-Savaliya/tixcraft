@@ -40,3 +40,23 @@ export interface EventResponse {
   ticketPriceMinor: number;
   seatsAvailable: number;
 }
+
+export interface BookingEventSummary {
+  id: string;
+  eventCode: string;
+  name: string;
+  venue: string;
+  startsAt: string;
+}
+
+export interface BookingResponse {
+  id: string;
+  userId: string;
+  eventId: string;
+  ticketCount: number;
+  totalPriceMinor: number;
+  bookedAt: string;
+  status: BookingStatus;
+  cancelledAt: string | null;
+  event?: BookingEventSummary;
+}
