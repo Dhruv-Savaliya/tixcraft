@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BookingList } from '@/features/bookings/booking-list';
@@ -92,5 +92,36 @@ describe('BookingList', () => {
     expect(screen.getByText('Tech Conference')).toBeInTheDocument();
     expect(String(vi.mocked(fetch).mock.calls[1]?.[0])).toContain('cursor=cur-b1');
     expect(screen.queryByRole('button', { name: /load more/i })).not.toBeInTheDocument();
+  });
+
+  it('describes a reservation, not a payment, and shows when a booking was cancelled', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      json([
+        sampleBooking({ ticketCount: 1, totalPriceMinor: 50000 }),
+        sampleBooking({
+          id: 'b2',
+          status: 'CANCELLED',
+          cancelledAt: '2026-12-11T09:00:00.000Z',
+        }),
+      ]),
+    );
+    renderApp(<BookingList />);
+
+    const items = await screen.findAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(within(items[0] as HTMLElement).getByText('1 ticket')).toBeInTheDocument();
+    expect(within(items[0] as HTMLElement).getByText('Total at booking')).toBeInTheDocument();
+    expect(screen.queryByText(/paid/i)).not.toBeInTheDocument();
+    expect(within(items[1] as HTMLElement).getByText(/cancelled on/i)).toBeInTheDocument();
+    expect(within(items[1] as HTMLElement).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('points to the events page from the empty state', async () => {
+    vi.mocked(fetch).mockResolvedValue(json([]));
+    renderApp(<BookingList />);
+    expect(await screen.findByRole('link', { name: /browse events/i })).toHaveAttribute(
+      'href',
+      '/events',
+    );
   });
 });
