@@ -118,6 +118,24 @@ h3 {
   border-top: 2px dashed var(--tix-border);
 }
 
+/* Bottom sheet: slides up on phones, keeps clear of the home indicator. */
+.tix-sheet {
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+}
+@media (max-width: 639px) {
+  .tix-sheet {
+    animation: tix-sheet-up 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@keyframes tix-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

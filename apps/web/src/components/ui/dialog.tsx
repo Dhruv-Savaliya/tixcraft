@@ -61,15 +61,26 @@ export function Dialog({ title, onClose, children }: DialogProps) {
   }, []);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#17132b]/60 p-0 sm:items-center sm:p-4">
+    <div
+      data-testid="dialog-backdrop"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#17132b]/60 p-0 sm:items-center sm:p-4"
+    >
       <div
         ref={panel}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="max-h-[90vh] w-full overflow-y-auto rounded-t-2xl border border-[var(--tix-border)] bg-[var(--tix-surface)] p-6 text-[var(--tix-text)] shadow-xl outline-none sm:max-w-lg sm:rounded-2xl"
+        className="tix-sheet max-h-[90dvh] w-full overflow-y-auto rounded-t-2xl border border-[var(--tix-border)] bg-[var(--tix-surface)] p-6 text-[var(--tix-text)] shadow-xl outline-none sm:max-w-lg sm:rounded-2xl"
       >
+        <div
+          data-testid="sheet-handle"
+          aria-hidden="true"
+          className="mx-auto -mt-2 mb-4 h-1 w-10 rounded-full bg-[var(--tix-border)] sm:hidden"
+        />
         <h2 id={titleId} className="mb-4 text-2xl font-semibold">
           {title}
         </h2>

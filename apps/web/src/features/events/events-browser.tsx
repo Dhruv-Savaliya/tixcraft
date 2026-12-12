@@ -10,6 +10,8 @@ import { useRequireAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/authed-request';
 import { formatInr, rupeesToMinor } from '@/lib/format';
 import { LoadMore } from '@/components/ui/load-more';
+import { useMediaQuery } from '@/hooks/use-media-query';
+import { Dialog } from '@/components/ui/dialog';
 import { usePagedQuery } from '@/hooks/use-paged-query';
 import { listEvents, type EventFilters } from '@/services/events';
 import { BookingDialog } from './booking-dialog';
@@ -39,12 +41,41 @@ function toFilters(form: typeof EMPTY_FORM): EventFilters {
   return filters;
 }
 
+type FormState = typeof EMPTY_FORM;
+type SetField = (key: keyof FormState) => (e: { target: { value: string } }) => void;
+
+function ExtraFilters({ form, set }: { form: FormState; set: SetField }) {
+  return (
+    <>
+      <Field label="Venue" value={form.venue} onChange={set('venue')} />
+      <Field label="Category" value={form.category} onChange={set('category')} />
+      <Field label="From" type="datetime-local" value={form.dateFrom} onChange={set('dateFrom')} />
+      <Field label="To" type="datetime-local" value={form.dateTo} onChange={set('dateTo')} />
+      <Field
+        label="Min price (₹)"
+        inputMode="decimal"
+        value={form.minPrice}
+        onChange={set('minPrice')}
+      />
+      <Field
+        label="Max price (₹)"
+        inputMode="decimal"
+        value={form.maxPrice}
+        onChange={set('maxPrice')}
+      />
+    </>
+  );
+}
+
 export function EventsBrowser() {
   const { token } = useRequireAuth();
   const [form, setForm] = useState(EMPTY_FORM);
   const [applied, setApplied] = useState<EventFilters>({});
   const [booking, setBooking] = useState<EventResponse | null>(null);
   const [confirmation, setConfirmation] = useState<string | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const mobile = useMediaQuery('(max-width: 639px)');
+  const activeFilters = Object.keys(applied).length;
 
   const query = usePagedQuery({
     queryKey: ['events', applied],
@@ -95,36 +126,53 @@ export function EventsBrowser() {
             </Button>
           </div>
         </div>
-        <details className="group">
-          <summary className="inline-flex min-h-10 cursor-pointer items-center rounded-lg px-1 text-sm font-medium text-[var(--tix-primary)] marker:content-none">
-            <span className="group-open:hidden">More filters</span>
-            <span className="hidden group-open:inline">Fewer filters</span>
-          </summary>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <Field label="Venue" value={form.venue} onChange={set('venue')} />
-            <Field label="Category" value={form.category} onChange={set('category')} />
-            <Field
-              label="From"
-              type="datetime-local"
-              value={form.dateFrom}
-              onChange={set('dateFrom')}
-            />
-            <Field label="To" type="datetime-local" value={form.dateTo} onChange={set('dateTo')} />
-            <Field
-              label="Min price (₹)"
-              inputMode="decimal"
-              value={form.minPrice}
-              onChange={set('minPrice')}
-            />
-            <Field
-              label="Max price (₹)"
-              inputMode="decimal"
-              value={form.maxPrice}
-              onChange={set('maxPrice')}
-            />
-          </div>
-        </details>
+        {mobile ? (
+          <Button variant="secondary" onClick={() => setDrawerOpen(true)}>
+            {activeFilters > 0 ? `Filters (${activeFilters})` : 'Filters'}
+          </Button>
+        ) : (
+          <details className="group">
+            <summary className="inline-flex min-h-10 cursor-pointer items-center rounded-lg px-1 text-sm font-medium text-[var(--tix-primary)] marker:content-none">
+              <span className="group-open:hidden">More filters</span>
+              <span className="hidden group-open:inline">Fewer filters</span>
+            </summary>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <ExtraFilters form={form} set={set} />
+            </div>
+          </details>
+        )}
       </form>
+
+      {drawerOpen && (
+        <Dialog title="Filters" onClose={() => setDrawerOpen(false)}>
+          <div className="space-y-4">
+            <div className="grid gap-3">
+              <Field label="Name" value={form.name} onChange={set('name')} />
+              <ExtraFilters form={form} set={set} />
+            </div>
+            <div className="flex gap-2">
+              <Button
+                className="flex-1"
+                onClick={() => {
+                  setApplied(toFilters(form));
+                  setDrawerOpen(false);
+                }}
+              >
+                Show results
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  onClear();
+                  setDrawerOpen(false);
+                }}
+              >
+                Clear filters
+              </Button>
+            </div>
+          </div>
+        </Dialog>
+      )}
 
       {confirmation && (
         <p
