@@ -1,12 +1,14 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { BookingResponse } from '@tixcraft/contracts';
 import { Button } from '@/components/ui/button';
 import { ErrorNotice } from '@/components/ui/error-notice';
+import { LoadMore } from '@/components/ui/load-more';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { usePagedQuery } from '@/hooks/use-paged-query';
 import { useRequireAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/authed-request';
 import { formatDateTime, formatInr } from '@/lib/format';
@@ -17,9 +19,9 @@ export function BookingList() {
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState<string | null>(null);
 
-  const query = useQuery({
+  const query = usePagedQuery({
     queryKey: ['bookings', 'me'],
-    queryFn: () => listMyBookings(token ?? ''),
+    fetchPage: (cursor) => listMyBookings(token ?? '', cursor),
     enabled: Boolean(token),
   });
 
@@ -53,14 +55,14 @@ export function BookingList() {
           retrying={query.isFetching}
         />
       )}
-      {query.data?.length === 0 && (
+      {query.items?.length === 0 && (
         <p className="rounded-2xl border border-dashed border-[var(--tix-border)] p-8 text-center text-[var(--tix-muted)]">
           No bookings yet. Browse upcoming events to get started.
         </p>
       )}
 
       <ul className="space-y-4">
-        {query.data?.map((booking) => (
+        {query.items?.map((booking) => (
           <li
             key={booking.id}
             className="space-y-3 rounded-2xl border border-[var(--tix-border)] bg-[var(--tix-surface)] p-5"
@@ -115,6 +117,7 @@ export function BookingList() {
           </li>
         ))}
       </ul>
+      <LoadMore hasMore={query.hasMore} loading={query.loadingMore} onClick={query.loadMore} />
     </div>
   );
 }
