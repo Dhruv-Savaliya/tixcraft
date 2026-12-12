@@ -2,6 +2,7 @@ import { Ticket } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { MainNav } from './main-nav';
+import { ThemeSelector } from './theme-selector';
 
 interface AppShellProps {
   children: ReactNode;
@@ -39,7 +40,10 @@ export function AppShell({ children }: AppShellProps) {
             </span>
           </Link>
 
-          <MainNav />
+          <div className="flex flex-wrap items-center gap-3">
+            <MainNav />
+            <ThemeSelector />
+          </div>
         </div>
       </header>
 

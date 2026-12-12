@@ -25,7 +25,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --tix-bg: #0e0b1a;
     --tix-surface: #17132b;
     --tix-tint: #211b3d;
@@ -41,6 +41,23 @@
     --tix-border: #2d2650;
     --tix-ring: #a78bfa;
   }
+}
+
+:root[data-theme='dark'] {
+  --tix-bg: #0e0b1a;
+  --tix-surface: #17132b;
+  --tix-tint: #211b3d;
+  --tix-text: #f4f2fb;
+  --tix-muted: #b9b3d1;
+  --tix-primary: #8b5cf6;
+  --tix-primary-hover: #7c3aed;
+  --tix-marquee: #f4b860;
+  --tix-marquee-bg: #3a2a10;
+  --tix-success: #4ade80;
+  --tix-error: #f98b82;
+  --tix-error-bg: #3a1613;
+  --tix-border: #2d2650;
+  --tix-ring: #a78bfa;
 }
 
 * {

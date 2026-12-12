@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, Instrument_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { AppShell } from '@/components/layout/app-shell';
 import { AuthProvider } from '@/lib/auth';
+import { themeInitScript } from '@/lib/theme';
 import { QueryProvider } from '@/providers/query-provider';
 import './globals.css';
 
@@ -20,7 +21,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable}`}>
+    <html lang="en" className={`${display.variable} ${body.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body>
         <QueryProvider>
           <AuthProvider>
