@@ -1,33 +1,14 @@
 const { spawnSync } = require('node:child_process');
 require('dotenv/config');
 
-const testDbUrl = process.env.TEST_DATABASE_URL?.trim();
-const devDbUrl = process.env.DATABASE_URL?.trim();
-const nodeEnv = process.env.NODE_ENV?.trim();
+const { getTestDatabaseViolation } = require('./test-database-guard.cjs');
 
-if (!testDbUrl) {
-  console.error(
-    'BLOCKED: TEST_DATABASE_URL is not configured. Configure an isolated PostgreSQL test database before running DB integration tests.',
-  );
+const violation = getTestDatabaseViolation(process.env);
+if (violation) {
+  console.error(violation);
   process.exit(1);
 }
-
-if (nodeEnv === 'production') {
-  console.error('ABORTED: Refusing to run integration tests when NODE_ENV=production.');
-  process.exit(1);
-}
-
-if (devDbUrl && testDbUrl === devDbUrl) {
-  console.error(
-    'ABORTED: TEST_DATABASE_URL matches DATABASE_URL. Integration tests require an isolated test database.',
-  );
-  process.exit(1);
-}
-
-if (/\bprod(uction)?\b/i.test(testDbUrl)) {
-  console.error('ABORTED: TEST_DATABASE_URL appears to reference a production database.');
-  process.exit(1);
-}
+const testDbUrl = process.env.TEST_DATABASE_URL.trim();
 
 const result = spawnSync(
   'pnpm',
@@ -39,6 +20,7 @@ const result = spawnSync(
       ...process.env,
       NODE_ENV: 'test',
       DATABASE_URL: testDbUrl,
+      DIRECT_URL: testDbUrl,
     },
   },
 );
