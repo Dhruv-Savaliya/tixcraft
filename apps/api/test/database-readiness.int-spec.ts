@@ -45,6 +45,20 @@ describe('PostgreSQL database readiness & schema constraints (integration)', () 
     ]);
   });
 
+  it('grants no table privileges to Supabase API roles, now or by default', async () => {
+    const grants = await prismaService.client.$queryRaw<Array<{ grantee: string }>>`
+      SELECT grantee FROM information_schema.role_table_grants
+      WHERE table_schema = 'public' AND grantee IN ('anon', 'authenticated', 'service_role')`;
+    expect(grants).toEqual([]);
+
+    const defaults = await prismaService.client.$queryRaw<Array<{ acl: string }>>`
+      SELECT d.defaclacl::text AS acl FROM pg_default_acl d
+      WHERE d.defaclnamespace = 'public'::regnamespace
+        AND d.defaclobjtype IN ('r', 'S', 'f')
+        AND d.defaclacl::text ~ '(anon|authenticated|service_role)='`;
+    expect(defaults).toEqual([]);
+  });
+
   it('enforces nonnegative seats_available check constraint at database level', async () => {
     await expect(
       prismaService.client.event.create({

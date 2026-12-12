@@ -23,6 +23,25 @@ describe('buildPgPoolConfig', () => {
     expect(config.connectionString).toContain('sslmode=verify-full');
   });
 
+  it('verifies the Supabase certificate chain when a CA certificate is provided', () => {
+    const ca = '-----BEGIN CERTIFICATE-----\nabc\n-----END CERTIFICATE-----';
+    const config = buildPgPoolConfig(
+      'postgresql://user:pass@aws-1-ap-south-1.pooler.supabase.com:6543/postgres?pgbouncer=true',
+      ca,
+    );
+
+    expect(config.ssl).toEqual({ rejectUnauthorized: true, ca });
+  });
+
+  it('ignores a CA certificate for non-SSL local PostgreSQL URLs', () => {
+    const config = buildPgPoolConfig(
+      'postgresql://postgres:postgres@localhost:5432/tixcraft_test',
+      'ca',
+    );
+
+    expect(config.ssl).toBeUndefined();
+  });
+
   it('leaves SSL undefined for non-SSL local PostgreSQL URLs', () => {
     const config = buildPgPoolConfig('postgresql://postgres:postgres@localhost:5432/tixcraft_test');
 
