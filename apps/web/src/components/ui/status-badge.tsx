@@ -11,12 +11,9 @@ interface StatusBadgeProps {
 }
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  neutral:
-    'border-slate-300 bg-slate-100 text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200',
-  success:
-    'border-emerald-300 bg-emerald-50 text-[#166534] dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
-  error:
-    'border-red-300 bg-red-50 text-[#B91C1C] dark:border-red-800 dark:bg-red-950/60 dark:text-red-300',
+  neutral: 'border-[var(--tix-border)] bg-[var(--tix-tint)] text-[var(--tix-muted)]',
+  success: 'border-[var(--tix-success)]/30 bg-[var(--tix-tint)] text-[var(--tix-success)]',
+  error: 'border-[var(--tix-error)]/30 bg-[var(--tix-error-bg)] text-[var(--tix-error)]',
 };
 
 export function StatusBadge({ tone, children, className }: StatusBadgeProps) {

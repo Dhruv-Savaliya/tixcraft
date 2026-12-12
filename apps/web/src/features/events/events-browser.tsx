@@ -74,47 +74,62 @@ export function EventsBrowser() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold tracking-tight">Upcoming events</h1>
+      <header className="space-y-1">
+        <h1 className="text-4xl font-semibold">Upcoming events</h1>
+        <p className="text-[var(--tix-muted)]">Times are shown in IST. Prices are per ticket.</p>
+      </header>
 
       <form
         onSubmit={onSearch}
         aria-label="Search events"
-        className="grid gap-3 rounded-2xl border border-[var(--tix-border)] bg-[var(--tix-surface)] p-4 sm:grid-cols-2 lg:grid-cols-4"
+        className="space-y-4 rounded-2xl border border-[var(--tix-border)] bg-[var(--tix-surface)] p-4 sm:p-5"
       >
-        <Field label="Name" value={form.name} onChange={set('name')} />
-        <Field label="Venue" value={form.venue} onChange={set('venue')} />
-        <Field label="Category" value={form.category} onChange={set('category')} />
-        <Field
-          label="From"
-          type="datetime-local"
-          value={form.dateFrom}
-          onChange={set('dateFrom')}
-        />
-        <Field label="To" type="datetime-local" value={form.dateTo} onChange={set('dateTo')} />
-        <Field
-          label="Min price (₹)"
-          inputMode="decimal"
-          value={form.minPrice}
-          onChange={set('minPrice')}
-        />
-        <Field
-          label="Max price (₹)"
-          inputMode="decimal"
-          value={form.maxPrice}
-          onChange={set('maxPrice')}
-        />
-        <div className="flex items-end gap-2">
-          <Button type="submit">Search</Button>
-          <Button variant="secondary" onClick={onClear}>
-            Clear
-          </Button>
+        <div className="grid items-end gap-3 sm:grid-cols-[1fr_auto]">
+          <Field label="Name" value={form.name} onChange={set('name')} />
+          <div className="flex gap-2">
+            <Button type="submit" className="flex-1 sm:flex-none">
+              Search
+            </Button>
+            <Button variant="secondary" onClick={onClear}>
+              Clear
+            </Button>
+          </div>
         </div>
+        <details className="group">
+          <summary className="inline-flex min-h-10 cursor-pointer items-center rounded-lg px-1 text-sm font-medium text-[var(--tix-primary)] marker:content-none">
+            <span className="group-open:hidden">More filters</span>
+            <span className="hidden group-open:inline">Fewer filters</span>
+          </summary>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <Field label="Venue" value={form.venue} onChange={set('venue')} />
+            <Field label="Category" value={form.category} onChange={set('category')} />
+            <Field
+              label="From"
+              type="datetime-local"
+              value={form.dateFrom}
+              onChange={set('dateFrom')}
+            />
+            <Field label="To" type="datetime-local" value={form.dateTo} onChange={set('dateTo')} />
+            <Field
+              label="Min price (₹)"
+              inputMode="decimal"
+              value={form.minPrice}
+              onChange={set('minPrice')}
+            />
+            <Field
+              label="Max price (₹)"
+              inputMode="decimal"
+              value={form.maxPrice}
+              onChange={set('maxPrice')}
+            />
+          </div>
+        </details>
       </form>
 
       {confirmation && (
         <p
           role="status"
-          className="rounded-lg bg-emerald-50 p-3 text-sm font-medium text-[#166534]"
+          className="rounded-lg bg-[var(--tix-tint)] p-3 text-sm font-medium text-[var(--tix-success)]"
         >
           {confirmation}
         </p>
@@ -122,9 +137,9 @@ export function EventsBrowser() {
 
       {query.isPending && token && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
-          <Skeleton className="h-44" />
-          <Skeleton className="h-44" />
-          <Skeleton className="h-44" />
+          <Skeleton className="h-56" />
+          <Skeleton className="h-56" />
+          <Skeleton className="h-56" />
         </div>
       )}
       {query.isError && (
@@ -136,9 +151,12 @@ export function EventsBrowser() {
         />
       )}
       {query.items && query.items.length === 0 && (
-        <p className="rounded-2xl border border-dashed border-[var(--tix-border)] p-8 text-center text-[var(--tix-muted)]">
-          No events found. Try clearing the filters.
-        </p>
+        <div className="rounded-2xl border border-dashed border-[var(--tix-border)] p-10 text-center">
+          <p className="text-lg font-semibold">No events found</p>
+          <p className="mt-1 text-[var(--tix-muted)]">
+            Try clearing the filters or searching a different name.
+          </p>
+        </div>
       )}
       {query.items && query.items.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

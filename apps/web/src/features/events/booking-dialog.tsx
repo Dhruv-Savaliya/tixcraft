@@ -47,7 +47,10 @@ export function BookingDialog({ event, onClose, onBooked }: BookingDialogProps) 
     <Dialog title={`Book ${event.name}`} onClose={onClose}>
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         {mutation.isError && (
-          <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-[#B91C1C]">
+          <p
+            role="alert"
+            className="rounded-lg bg-[var(--tix-error-bg)] p-3 text-sm text-[var(--tix-error)]"
+          >
             {errorMessage(mutation.error)}
           </p>
         )}

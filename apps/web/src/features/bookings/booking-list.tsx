@@ -42,7 +42,10 @@ export function BookingList() {
       <h1 className="text-3xl font-bold tracking-tight">My bookings</h1>
 
       {cancel.isError && (
-        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-[#B91C1C]">
+        <p
+          role="alert"
+          className="rounded-lg bg-[var(--tix-error-bg)] p-3 text-sm text-[var(--tix-error)]"
+        >
           {errorMessage(cancel.error)}
         </p>
       )}

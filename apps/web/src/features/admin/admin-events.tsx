@@ -164,7 +164,10 @@ export function AdminEvents() {
         <Dialog title={`Add seats to ${modal.event.name}`} onClose={close}>
           <form onSubmit={(e) => onAddSeats(e, modal.event)} className="space-y-4" noValidate>
             {seatsMutation.isError && (
-              <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-[#B91C1C]">
+              <p
+                role="alert"
+                className="rounded-lg bg-[var(--tix-error-bg)] p-3 text-sm text-[var(--tix-error)]"
+              >
                 {errorMessage(seatsMutation.error)}
               </p>
             )}
@@ -195,7 +198,10 @@ export function AdminEvents() {
               is preserved.
             </p>
             {deleteMutation.isError && (
-              <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-[#B91C1C]">
+              <p
+                role="alert"
+                className="rounded-lg bg-[var(--tix-error-bg)] p-3 text-sm text-[var(--tix-error)]"
+              >
                 {errorMessage(deleteMutation.error)}
               </p>
             )}

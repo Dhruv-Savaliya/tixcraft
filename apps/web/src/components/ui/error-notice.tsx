@@ -12,7 +12,7 @@ export function ErrorNotice({ title, message, onRetry, retrying = false }: Error
   return (
     <div
       role="alert"
-      className="rounded-xl border border-red-300 bg-red-50 p-4 text-[#B91C1C] dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+      className="rounded-xl border border-[var(--tix-error)]/30 bg-[var(--tix-error-bg)] p-4 text-[var(--tix-error)]"
     >
       <div className="flex items-start gap-3">
         <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
