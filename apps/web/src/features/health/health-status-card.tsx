@@ -25,7 +25,7 @@ export function HealthStatusCard() {
       >
         <div className="flex items-center justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="text-lg font-semibold">Backend Connectivity</h2>
+            <h3 className="text-lg font-semibold">Backend connectivity</h3>
             <p className="text-sm text-[var(--tix-muted)]">Checking backend connectivity...</p>
           </div>
           <StatusBadge tone="neutral">Checking</StatusBadge>
@@ -51,7 +51,7 @@ export function HealthStatusCard() {
       >
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold">Backend Connectivity</h2>
+            <h3 className="text-lg font-semibold">Backend connectivity</h3>
             <p className="text-xs text-[var(--tix-muted)]">Target: {apiBaseUrl}</p>
           </div>
           <StatusBadge tone="error">API Offline</StatusBadge>
@@ -76,7 +76,7 @@ export function HealthStatusCard() {
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="text-lg font-semibold">Backend Connectivity</h2>
+          <h3 className="text-lg font-semibold">Backend connectivity</h3>
           <p className="text-xs text-[var(--tix-muted)]">Target: {apiBaseUrl}</p>
         </div>
 
@@ -91,7 +91,7 @@ export function HealthStatusCard() {
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <div className="rounded-xl border border-[var(--tix-border)] bg-[var(--tix-bg)] p-4">
           <div className="flex items-center gap-2 text-sm font-medium">
-            <Activity className="h-4 w-4 text-[#6D28D9]" aria-hidden="true" />
+            <Activity className="h-4 w-4 text-[var(--tix-primary)]" aria-hidden="true" />
             <span>GET /api/health</span>
           </div>
           <pre className="mt-2 overflow-x-auto text-xs text-[var(--tix-muted)]">
@@ -101,7 +101,7 @@ export function HealthStatusCard() {
 
         <div className="rounded-xl border border-[var(--tix-border)] bg-[var(--tix-bg)] p-4">
           <div className="flex items-center gap-2 text-sm font-medium">
-            <Database className="h-4 w-4 text-[#6D28D9]" aria-hidden="true" />
+            <Database className="h-4 w-4 text-[var(--tix-primary)]" aria-hidden="true" />
             <span>GET /api/health/ready</span>
           </div>
           {data.readiness.ok ? (
@@ -109,7 +109,7 @@ export function HealthStatusCard() {
               {JSON.stringify(data.readiness.payload, null, 2)}
             </pre>
           ) : (
-            <div className="mt-2 space-y-1 text-xs text-[#B91C1C] dark:text-red-300">
+            <div className="mt-2 space-y-1 text-xs text-[var(--tix-error)]">
               <p className="font-semibold">
                 {data.readiness.statusCode} {data.readiness.code}
               </p>

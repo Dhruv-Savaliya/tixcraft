@@ -9,7 +9,7 @@ export default function NotFound() {
       </p>
       <Link
         href="/"
-        className="mt-4 inline-flex min-h-10 items-center rounded-lg bg-[#6D28D9] px-4 py-2 text-sm font-medium text-white hover:bg-[#5B21B6]"
+        className="mt-4 inline-flex min-h-10 items-center rounded-lg bg-[var(--tix-primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--tix-primary-hover)]"
       >
         Return to System Status
       </Link>

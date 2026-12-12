@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-test.describe('Tixcraft Foundation', () => {
+test.describe('Tixcraft home', () => {
   test('renders foundation shell and live backend connectivity at desktop and mobile widths', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
 
-    await expect(page.getByRole('heading', { name: 'Tixcraft Foundation' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /find an event/i })).toBeVisible();
     await expect(page.getByText('Engineered for experiences.').first()).toBeVisible();
     await expect(page.getByText('API Online')).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText('"status": "ok"').first()).toBeVisible();
