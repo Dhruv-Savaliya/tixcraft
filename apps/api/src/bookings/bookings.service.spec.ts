@@ -1,3 +1,4 @@
+import { decodeCursor, encodeCursor } from '../common/pagination/cursor';
 import { BookingsService } from './bookings.service';
 
 const NOW = new Date('2026-12-12T00:00:00Z');
@@ -111,16 +112,62 @@ describe('BookingsService.book', () => {
   });
 });
 
-describe('BookingsService.listMine', () => {
-  it('queries only the current user with a nested event summary, newest first', async () => {
+describe('BookingsService.listMine (server-side keyset pagination)', () => {
+  const uid = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+  const at = (n: number) => new Date(`2026-12-0${n}T10:00:00Z`);
+  const mine = (n: number) => ({
+    ...bookingRow({ id: uid(n), bookedAt: at(n) }),
+    event: eventRow(),
+  });
+
+  it('queries only the current user, newest first, with a nested event summary', async () => {
     const { service, booking } = setup();
     booking.findMany.mockResolvedValue([{ ...bookingRow(), event: eventRow() }]);
 
-    const result = await service.listMine('u1');
+    const page = await service.listMine('u1', {});
 
-    expect(booking.findMany.mock.calls[0][0].where).toEqual({ userId: 'u1' });
-    expect(result[0]?.event).toMatchObject({ id: 'e1', name: 'Conf', venue: 'Hall' });
-    expect(result[0]?.totalPriceMinor).toBe(100000);
+    const args = booking.findMany.mock.calls[0][0];
+    expect(args.where).toEqual({ AND: [{ userId: 'u1' }] });
+    expect(args.orderBy).toEqual([{ bookedAt: 'desc' }, { id: 'desc' }]);
+    expect(args.include).toEqual({ event: true });
+    expect(args.take).toBe(21);
+    expect(page.items[0]?.event).toMatchObject({ id: 'e1', name: 'Conf', venue: 'Hall' });
+    expect(page.items[0]?.totalPriceMinor).toBe(100000);
+    expect(page.nextCursor).toBeUndefined();
+  });
+
+  it('returns `limit` items and a cursor at the last one when more exist', async () => {
+    const { service, booking } = setup();
+    booking.findMany.mockResolvedValue([mine(3), mine(2), mine(1)]);
+
+    const page = await service.listMine('u1', { limit: 2 });
+
+    expect(page.items.map((b) => b.id)).toEqual([uid(3), uid(2)]);
+    expect(decodeCursor(page.nextCursor ?? '')).toEqual({
+      at: '2026-12-02T10:00:00.000Z',
+      id: uid(2),
+    });
+  });
+
+  it('continues strictly after the cursor, descending by (bookedAt, id), still scoped to the user', async () => {
+    const { service, booking } = setup();
+    booking.findMany.mockResolvedValue([]);
+    const cursor = encodeCursor({ at: '2026-12-02T10:00:00.000Z', id: uid(2) });
+
+    await service.listMine('u1', { cursor });
+
+    expect(booking.findMany.mock.calls[0][0].where.AND).toEqual([
+      { userId: 'u1' },
+      {
+        OR: [{ bookedAt: { lt: at(2) } }, { bookedAt: at(2), id: { lt: uid(2) } }],
+      },
+    ]);
+  });
+
+  it('rejects a malformed cursor with 400 before touching the database', async () => {
+    const { service, booking } = setup();
+    await expect(service.listMine('u1', { cursor: 'junk' })).rejects.toMatchObject({ status: 400 });
+    expect(booking.findMany).not.toHaveBeenCalled();
   });
 });
 
