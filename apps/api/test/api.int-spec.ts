@@ -50,7 +50,7 @@ describe('Tixcraft API against real PostgreSQL (integration)', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication();
     configureApp(app);
-    await app.init();
+    await app.listen(0); // explicit listener: safe for many parallel supertest requests
     prisma = app.get(PrismaService);
   });
 
