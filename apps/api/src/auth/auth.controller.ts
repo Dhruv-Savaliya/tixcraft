@@ -1,5 +1,6 @@
 import { Body, Controller, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import type { LoginResponse, UserSummary } from '@tixcraft/contracts';
 import type { Request, Response } from 'express';
 import { AppException } from '../common/errors/app.exception';
@@ -10,6 +11,7 @@ import { clearRefreshCookie, readRefreshCookie, setRefreshCookie } from './refre
 import { SessionService, type Session } from './session.service';
 
 @ApiTags('auth')
+@UseGuards(ThrottlerGuard)
 @Controller('auth')
 export class AuthController {
   constructor(

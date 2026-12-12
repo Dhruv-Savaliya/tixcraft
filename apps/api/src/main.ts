@@ -14,6 +14,10 @@ export function configureApp(app: INestApplication): void {
   const corsOrigin = configService.get('CORS_ORIGIN', { infer: true });
 
   app.setGlobalPrefix('api');
+  if (configService.get('NODE_ENV', { infer: true }) === 'production') {
+    // Behind Render/Vercel's proxy: use the real client IP for rate limiting.
+    app.getHttpAdapter().getInstance().set('trust proxy', 1);
+  }
   app.use(helmet());
   app.enableCors({
     origin: parseCorsOrigins(corsOrigin),
