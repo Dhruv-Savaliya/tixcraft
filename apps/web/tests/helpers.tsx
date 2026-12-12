@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import type { LoginResponse } from '@tixcraft/contracts';
 import { AuthProvider } from '@/lib/auth';
 
-export { push } from './router-mock';
+export { push, pathname } from './router-mock';
 
 let seeded: LoginResponse | null = null;
 

@@ -7,6 +7,6 @@ afterEach(() => {
 });
 
 vi.mock('next/navigation', async () => {
-  const { push } = await import('./router-mock');
-  return { useRouter: () => ({ push, replace: push }) };
+  const { push, pathname } = await import('./router-mock');
+  return { useRouter: () => ({ push, replace: push }), usePathname: () => pathname() };
 });
