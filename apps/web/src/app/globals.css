@@ -1,28 +1,45 @@
 @import 'tailwindcss';
 
+/*
+ * Design tokens. Violet is the brand; ink is the text and dark surface colour; marquee amber is
+ * reserved for "running low" signals so it keeps its meaning.
+ */
 :root {
-  --tix-bg: #f8fafc;
+  --tix-bg: #faf9fd;
   --tix-surface: #ffffff;
-  --tix-text: #172033;
-  --tix-muted: #475569;
+  --tix-tint: #f1eefb;
+  --tix-text: #17132b;
+  --tix-muted: #55506b;
   --tix-primary: #6d28d9;
   --tix-primary-hover: #5b21b6;
-  --tix-success: #166534;
-  --tix-error: #b91c1c;
-  --tix-border: #e2e8f0;
+  --tix-on-primary: #ffffff;
+  --tix-marquee: #b45309;
+  --tix-marquee-bg: #fdf0d9;
+  --tix-success: #0f7a4f;
+  --tix-error: #b42318;
+  --tix-error-bg: #fdecea;
+  --tix-border: #e4e0f0;
+  --tix-ring: #6d28d9;
+  --tix-font-display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  --tix-font-body: var(--font-body), ui-sans-serif, system-ui, sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --tix-bg: #0b0f19;
-    --tix-surface: #151c2c;
-    --tix-text: #f8fafc;
-    --tix-muted: #cbd5e1;
-    --tix-primary: #7c3aed;
-    --tix-primary-hover: #6d28d9;
+    --tix-bg: #0e0b1a;
+    --tix-surface: #17132b;
+    --tix-tint: #211b3d;
+    --tix-text: #f4f2fb;
+    --tix-muted: #b9b3d1;
+    --tix-primary: #8b5cf6;
+    --tix-primary-hover: #7c3aed;
+    --tix-marquee: #f4b860;
+    --tix-marquee-bg: #3a2a10;
     --tix-success: #4ade80;
-    --tix-error: #f87171;
-    --tix-border: #263147;
+    --tix-error: #f98b82;
+    --tix-error-bg: #3a1613;
+    --tix-border: #2d2650;
+    --tix-ring: #a78bfa;
   }
 }
 
@@ -36,18 +53,59 @@ body {
   padding: 0;
   background-color: var(--tix-bg);
   color: var(--tix-text);
-  font-family:
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
-  line-height: 1.5;
+  font-family: var(--tix-font-body);
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
 
+h1,
+h2,
+h3 {
+  font-family: var(--tix-font-display);
+  letter-spacing: -0.02em;
+}
+
 :focus-visible {
-  outline: 2px solid var(--tix-primary);
+  outline: 2px solid var(--tix-ring);
   outline-offset: 2px;
+}
+
+/* Ticket stub: the one recurring shape. Notches sit where the stub tears off. */
+.tix-ticket {
+  position: relative;
+  border: 1px solid var(--tix-border);
+  border-radius: 1.25rem;
+  background: var(--tix-surface);
+}
+.tix-ticket::before,
+.tix-ticket::after {
+  content: '';
+  position: absolute;
+  top: var(--tix-tear, 70%);
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1px solid var(--tix-border);
+  border-radius: 9999px;
+  background: var(--tix-bg);
+  transform: translateY(-50%);
+}
+.tix-ticket::before {
+  left: -0.625rem;
+  clip-path: inset(0 0 0 50%);
+}
+.tix-ticket::after {
+  right: -0.625rem;
+  clip-path: inset(0 50% 0 0);
+}
+.tix-tear {
+  border-top: 2px dashed var(--tix-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

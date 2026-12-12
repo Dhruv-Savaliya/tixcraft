@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
+import { AuthLayout } from './auth-layout';
 import { Field } from '@/components/ui/field';
 import { errorMessage } from '@/lib/authed-request';
 import { register } from '@/services/auth';
@@ -31,37 +32,47 @@ export function RegisterForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="mx-auto max-w-md space-y-4" noValidate>
-      <h1 className="text-3xl font-bold tracking-tight">Create account</h1>
-      {mutation.isError && (
-        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-[#B91C1C]">
-          {errorMessage(mutation.error)}
+    <AuthLayout
+      title="Create your account"
+      intro="It takes a minute. Then you can reserve seats for upcoming events."
+    >
+      <form onSubmit={onSubmit} className="space-y-4" noValidate>
+        {mutation.isError && (
+          <p
+            role="alert"
+            className="rounded-lg bg-[var(--tix-error-bg)] p-3 text-sm text-[var(--tix-error)]"
+          >
+            {errorMessage(mutation.error)}
+          </p>
+        )}
+        <Field
+          label="Email"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <Field
+          label="Password"
+          type="password"
+          autoComplete="new-password"
+          error={passwordError}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        <Button type="submit" className="w-full" disabled={mutation.isPending}>
+          {mutation.isPending ? 'Creating…' : 'Create account'}
+        </Button>
+        <p className="text-sm text-[var(--tix-muted)]">
+          Already registered?{' '}
+          <Link
+            href="/login"
+            className="font-medium text-[var(--tix-primary)] underline underline-offset-4"
+          >
+            Log in
+          </Link>
         </p>
-      )}
-      <Field
-        label="Email"
-        type="email"
-        autoComplete="email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-      />
-      <Field
-        label="Password"
-        type="password"
-        autoComplete="new-password"
-        error={passwordError}
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-      />
-      <Button type="submit" className="w-full" disabled={mutation.isPending}>
-        {mutation.isPending ? 'Creating…' : 'Create account'}
-      </Button>
-      <p className="text-sm text-[var(--tix-muted)]">
-        Already registered?{' '}
-        <Link href="/login" className="font-medium text-[#6D28D9] underline">
-          Log in
-        </Link>
-      </p>
-    </form>
+      </form>
+    </AuthLayout>
   );
 }

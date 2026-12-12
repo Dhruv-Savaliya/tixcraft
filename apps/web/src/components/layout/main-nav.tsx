@@ -1,36 +1,44 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
+import { cn } from '@/lib/cn';
 
-const linkClass =
-  'rounded-lg px-3 py-1.5 font-medium text-[var(--tix-text)] hover:bg-slate-100 dark:hover:bg-slate-800';
+function NavLink({ href, children }: { href: string; children: string }) {
+  const pathname = usePathname();
+  const active = href === '/' ? pathname === '/' : pathname.startsWith(href);
+  return (
+    <Link
+      href={href}
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'rounded-lg px-3 py-1.5 font-medium transition-colors',
+        active
+          ? 'bg-[var(--tix-tint)] text-[var(--tix-primary)]'
+          : 'text-[var(--tix-muted)] hover:bg-[var(--tix-tint)] hover:text-[var(--tix-text)]',
+      )}
+    >
+      {children}
+    </Link>
+  );
+}
 
 export function MainNav() {
   const { user, ready, logout } = useAuth();
   const router = useRouter();
 
   return (
-    <nav aria-label="Primary" className="flex flex-wrap items-center gap-2 text-sm">
-      <Link href="/" className={linkClass}>
-        System Status
-      </Link>
-      {user && (
+    <nav aria-label="Primary" className="flex flex-wrap items-center gap-1 text-sm">
+      {user ? (
         <>
-          <Link href="/events" className={linkClass}>
-            Events
-          </Link>
-          <Link href="/bookings" className={linkClass}>
-            My Bookings
-          </Link>
-          {user.role === 'ADMIN' && (
-            <Link href="/admin/events" className={linkClass}>
-              Admin
-            </Link>
-          )}
-          <span className="hidden px-2 text-[var(--tix-muted)] sm:inline">{user.email}</span>
+          <NavLink href="/events">Events</NavLink>
+          <NavLink href="/bookings">My bookings</NavLink>
+          {user.role === 'ADMIN' && <NavLink href="/admin/events">Admin</NavLink>}
+          <span className="hidden max-w-48 truncate px-3 text-[var(--tix-muted)] md:inline">
+            {user.email}
+          </span>
           <Button
             variant="secondary"
             onClick={() => {
@@ -41,15 +49,20 @@ export function MainNav() {
             Log out
           </Button>
         </>
-      )}
-      {ready && !user && (
+      ) : (
         <>
-          <Link href="/login" className={linkClass}>
-            Log in
-          </Link>
-          <Link href="/register" className={linkClass}>
-            Register
-          </Link>
+          <NavLink href="/">Status</NavLink>
+          {ready && (
+            <>
+              <NavLink href="/login">Log in</NavLink>
+              <Link
+                href="/register"
+                className="rounded-lg bg-[var(--tix-primary)] px-3 py-1.5 font-medium text-[var(--tix-on-primary)] transition-colors hover:bg-[var(--tix-primary-hover)]"
+              >
+                Create account
+              </Link>
+            </>
+          )}
         </>
       )}
     </nav>
