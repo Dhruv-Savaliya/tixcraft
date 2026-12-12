@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LoginForm } from '@/features/auth/login-form';
 import { RegisterForm } from '@/features/auth/register-form';
-import { apiError, json, push, renderApp, seedSession, SESSION_KEY } from './helpers';
+import { apiError, json, push, renderApp, seedSession } from './helpers';
 
 describe('auth forms', () => {
   beforeEach(() => {
@@ -28,7 +28,8 @@ describe('auth forms', () => {
     const [url, init] = vi.mocked(fetch).mock.calls[0] ?? [];
     expect(String(url)).toMatch(/\/auth\/login$/);
     expect(JSON.parse(String(init?.body))).toEqual({ email: 'a@b.co', password: 'Secret123!' });
-    expect(JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? '{}').accessToken).toBe('tok');
+    // The access token stays in memory: never in web storage where XSS could read it.
+    expect(JSON.stringify({ ...sessionStorage, ...localStorage })).not.toContain('tok');
   });
 
   it('shows the generic API error and keeps the typed email', async () => {

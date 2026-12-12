@@ -1,30 +1,25 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import type { LoginResponse } from '@tixcraft/contracts';
 import { AuthProvider } from '@/lib/auth';
 
 export { push } from './router-mock';
 
-export const SESSION_KEY = 'tixcraft.session';
+let seeded: LoginResponse | null = null;
 
+/** Pre-seeds the in-memory session so tests skip the on-load /auth/refresh call. */
 export function seedSession(role: 'CUSTOMER' | 'ADMIN' | null) {
-  sessionStorage.clear();
-  if (role) {
-    sessionStorage.setItem(
-      SESSION_KEY,
-      JSON.stringify({
-        accessToken: 'tok-123',
-        user: { id: 'u1', email: 'u@example.com', role },
-      }),
-    );
-  }
+  seeded = role
+    ? { accessToken: 'tok-123', user: { id: 'u1', email: 'u@example.com', role } }
+    : null;
 }
 
 export function renderApp(ui: ReactNode) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>{ui}</AuthProvider>
+      <AuthProvider initialSession={seeded}>{ui}</AuthProvider>
     </QueryClientProvider>,
   );
 }
