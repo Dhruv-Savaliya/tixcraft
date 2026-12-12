@@ -1,0 +1,4 @@
+# Normalise line endings so Prettier passes on any OS (Windows Git otherwise checks out CRLF).
+* text=auto eol=lf
+*.png binary
+*.jsonl text eol=lf
