@@ -1,4 +1,5 @@
 import { EventsService } from './events.service';
+import { decodeCursor, encodeCursor } from '../common/pagination/cursor';
 import { buildSearchWhere } from './event-search';
 
 const NOW = new Date('2026-12-12T00:00:00Z');
@@ -87,18 +88,72 @@ describe('EventsService.create', () => {
   });
 });
 
-describe('EventsService.listUpcoming', () => {
-  it('queries only non-deleted future events ordered by startsAt then id', async () => {
+describe('EventsService.listUpcoming (server-side keyset pagination)', () => {
+  const pos = (n: number) => row({ id: `e${n}`, startsAt: new Date(`2027-01-0${n}T10:00:00Z`) });
+
+  it('queries only non-deleted future events, ordered by startsAt then id, one row over the limit', async () => {
     const { service, event } = setup();
     event.findMany.mockResolvedValue([row()]);
 
-    const result = await service.listUpcoming();
+    const page = await service.listUpcoming({});
 
     expect(event.findMany).toHaveBeenCalledWith({
-      where: { deletedAt: null, startsAt: { gt: NOW } },
+      where: { AND: [{ deletedAt: null, startsAt: { gt: NOW } }] },
       orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+      take: 21,
     });
-    expect(result).toHaveLength(1);
+    expect(page.items).toHaveLength(1);
+    expect(page.nextCursor).toBeUndefined();
+  });
+
+  it('returns exactly `limit` items plus a cursor pointing at the last one when more exist', async () => {
+    const { service, event } = setup();
+    event.findMany.mockResolvedValue([pos(1), pos(2), pos(3)]);
+
+    const page = await service.listUpcoming({ limit: 2 });
+
+    expect(event.findMany.mock.calls[0][0].take).toBe(3);
+    expect(page.items.map((e) => e.id)).toEqual(['e1', 'e2']);
+    expect(decodeCursor(page.nextCursor ?? '')).toEqual({
+      startsAt: '2027-01-02T10:00:00.000Z',
+      id: 'e2',
+    });
+  });
+
+  it('continues strictly after the cursor position (startsAt, then id)', async () => {
+    const { service, event } = setup();
+    event.findMany.mockResolvedValue([]);
+    const cursor = encodeCursor({ startsAt: '2027-01-02T10:00:00.000Z', id: 'e2' });
+
+    await service.listUpcoming({ cursor });
+
+    const where = event.findMany.mock.calls[0][0].where;
+    expect(where.AND).toContainEqual({
+      OR: [
+        { startsAt: { gt: new Date('2027-01-02T10:00:00.000Z') } },
+        { startsAt: new Date('2027-01-02T10:00:00.000Z'), id: { gt: 'e2' } },
+      ],
+    });
+  });
+
+  it('applies the same paging to search, keeping every filter', async () => {
+    const { service, event } = setup();
+    event.findMany.mockResolvedValue([pos(1), pos(2)]);
+
+    const page = await service.search({ name: 'tech', limit: 1 });
+
+    const where = event.findMany.mock.calls[0][0].where;
+    expect(where.AND[0]).toMatchObject({ name: { contains: 'tech' } });
+    expect(page.items).toHaveLength(1);
+    expect(page.nextCursor).toBeDefined();
+  });
+
+  it('rejects a malformed cursor with 400 before touching the database', async () => {
+    const { service, event } = setup();
+    await expect(service.listUpcoming({ cursor: 'garbage' })).rejects.toMatchObject({
+      status: 400,
+    });
+    expect(event.findMany).not.toHaveBeenCalled();
   });
 });
 
@@ -159,6 +214,16 @@ describe('EventsService.update', () => {
     });
   });
 
+  it('takes the event row lock so it serializes with bookings and other admin writes', async () => {
+    const { service, event, tx } = setup();
+    event.findUnique.mockResolvedValue(row());
+    event.update.mockResolvedValue(row());
+
+    await service.update('e1', updateDto);
+
+    expect(tx.$queryRaw).toHaveBeenCalled();
+  });
+
   it('updates details without touching seats and maps duplicate codes to 409', async () => {
     const { service, event } = setup();
     event.findUnique.mockResolvedValue(row());
@@ -182,6 +247,16 @@ describe('EventsService.remove', () => {
     await service.remove('e1');
 
     expect(event.update).toHaveBeenCalledWith({ where: { id: 'e1' }, data: { deletedAt: NOW } });
+  });
+
+  it('soft-deletes under the event row lock', async () => {
+    const { service, event, tx } = setup();
+    event.findUnique.mockResolvedValue(row());
+    event.update.mockResolvedValue(row());
+
+    await service.remove('e1');
+
+    expect(tx.$queryRaw).toHaveBeenCalled();
   });
 
   it('404s when the event is missing or already deleted', async () => {
