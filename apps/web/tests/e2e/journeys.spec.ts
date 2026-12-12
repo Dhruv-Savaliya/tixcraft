@@ -78,13 +78,13 @@ test.describe('Customer access and sessions', () => {
     await page.getByLabel('Email').fill(dup);
     await page.getByLabel('Password').fill(PASSWORD);
     await page.getByRole('button', { name: 'Create account' }).click();
-    await expect(page.getByRole('alert')).toContainText(/already exists/i);
+    await expect(page.locator('form [role="alert"]')).toContainText(/already exists/i);
 
     await page.goto('/login');
     await page.getByLabel('Email').fill(dup);
     await page.getByLabel('Password').fill('not-the-password');
     await page.getByRole('button', { name: 'Log in' }).click();
-    await expect(page.getByRole('alert')).toContainText('Invalid email or password');
+    await expect(page.locator('form [role="alert"]')).toContainText('Invalid email or password');
   });
 
   test('pages fit a 320px phone without horizontal scrolling', async ({ page }) => {
