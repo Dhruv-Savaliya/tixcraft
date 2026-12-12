@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { CalendarPlus, Check, Copy } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import type { BookingResponse } from '@tixcraft/contracts';
@@ -10,6 +11,7 @@ import { LoadMore } from '@/components/ui/load-more';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { usePagedQuery } from '@/hooks/use-paged-query';
+import { downloadIcs } from '@/lib/calendar';
 import { cn } from '@/lib/cn';
 import { useRequireAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/authed-request';
@@ -20,6 +22,17 @@ export function BookingList() {
   const { token } = useRequireAuth();
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+
+  const copyReference = async (id: string) => {
+    try {
+      await navigator.clipboard.writeText(id);
+      setCopied(id);
+      setTimeout(() => setCopied((c) => (c === id ? null : c)), 2000);
+    } catch {
+      setCopied(null);
+    }
+  };
 
   const query = usePagedQuery({
     queryKey: ['bookings', 'me'],
@@ -38,6 +51,8 @@ export function BookingList() {
 
   const canCancel = (b: BookingResponse) =>
     b.status === 'CONFIRMED' && b.event !== undefined && new Date(b.event.startsAt) > new Date();
+
+  const canCalendar = canCancel;
 
   return (
     <div className="space-y-6">
@@ -123,6 +138,32 @@ export function BookingList() {
                     {formatInr(booking.totalPriceMinor)}
                   </dd>
                 </dl>
+              </div>
+
+              <div className="col-span-full flex flex-wrap items-center gap-2 border-t border-[var(--tix-border)] p-4 sm:px-5">
+                <Button
+                  variant="secondary"
+                  aria-label="Copy booking reference"
+                  onClick={() => void copyReference(booking.id)}
+                >
+                  {copied === booking.id ? (
+                    <Check className="size-4" aria-hidden="true" />
+                  ) : (
+                    <Copy className="size-4" aria-hidden="true" />
+                  )}
+                  Copy reference
+                </Button>
+                {copied === booking.id && (
+                  <span role="status" className="text-sm text-[var(--tix-muted)]">
+                    Copied
+                  </span>
+                )}
+                {canCalendar(booking) && (
+                  <Button variant="secondary" onClick={() => downloadIcs(booking)}>
+                    <CalendarPlus className="size-4" aria-hidden="true" />
+                    Add to calendar
+                  </Button>
+                )}
               </div>
 
               {canCancel(booking) && (

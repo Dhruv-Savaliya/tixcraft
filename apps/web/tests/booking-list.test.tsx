@@ -113,7 +113,10 @@ describe('BookingList', () => {
     expect(within(items[0] as HTMLElement).getByText('Total at booking')).toBeInTheDocument();
     expect(screen.queryByText(/paid/i)).not.toBeInTheDocument();
     expect(within(items[1] as HTMLElement).getByText(/cancelled on/i)).toBeInTheDocument();
-    expect(within(items[1] as HTMLElement).queryByRole('button')).not.toBeInTheDocument();
+    const cancelledRow = within(items[1] as HTMLElement);
+    expect(
+      cancelledRow.queryByRole('button', { name: /cancel booking|calendar/i }),
+    ).not.toBeInTheDocument();
   });
 
   it('points to the events page from the empty state', async () => {

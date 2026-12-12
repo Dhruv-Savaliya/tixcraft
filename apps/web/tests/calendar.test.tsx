@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { BookingResponse } from '@tixcraft/contracts';
 import { BookingList } from '@/features/bookings/booking-list';
 import { buildIcs, icsFileName } from '@/lib/calendar';
 import { json, renderApp, sampleBooking, seedSession } from './helpers';
@@ -17,7 +18,7 @@ describe('buildIcs', () => {
       venue: 'Hall A\nPune',
       startsAt: future,
     },
-  });
+  }) as BookingResponse;
   const ics = buildIcs(booking);
 
   it('is a valid calendar with CRLF line endings', () => {
