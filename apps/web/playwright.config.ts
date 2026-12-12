@@ -4,12 +4,18 @@ export default defineConfig({
   testDir: './tests/e2e',
   timeout: 30_000,
   retries: 0,
+  // 'github' turns failures into annotations that can be read without Actions log access.
+  reporter: process.env.CI ? [['github'], ['list']] : 'list',
   webServer: process.env.CI
     ? [
         {
           command: 'pnpm --filter @tixcraft/api start',
           url: 'http://localhost:4000/api/health/ready',
-          env: { NODE_ENV: 'production' },
+          env: {
+            NODE_ENV: 'production',
+            // Journeys register and log in from one IP far faster than real users would.
+            AUTH_RATE_LIMIT: '10000',
+          },
         },
         {
           command: 'pnpm --filter @tixcraft/web start',
