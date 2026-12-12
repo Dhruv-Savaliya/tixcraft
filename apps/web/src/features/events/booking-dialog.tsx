@@ -54,6 +54,13 @@ export function BookingDialog({ event, onClose, onBooked }: BookingDialogProps) 
             {errorMessage(mutation.error)}
           </p>
         )}
+        <p className="text-sm text-[var(--tix-muted)]">
+          {event.ticketPriceMinor === 0
+            ? 'Free'
+            : `${formatInr(event.ticketPriceMinor)} per ticket`}
+          {' · '}
+          {event.seatsAvailable} {event.seatsAvailable === 1 ? 'seat' : 'seats'} left
+        </p>
         <Field
           label="Tickets"
           inputMode="numeric"
