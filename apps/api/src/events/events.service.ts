@@ -3,7 +3,7 @@ import type { EventResponse } from '@tixcraft/contracts';
 import { CLOCK, type Clock } from '../common/clock/clock';
 import { AppException } from '../common/errors/app.exception';
 import { PrismaService } from '../database/prisma.service';
-import { DEFAULT_LIMIT, decodeCursor, encodeCursor, type Page } from '../common/pagination/cursor';
+import { DEFAULT_LIMIT, decodeCursor, toPage, type Page } from '../common/pagination/cursor';
 import { buildSearchWhere, type EventSearchQuery } from './event-search';
 
 export interface PageParams {
@@ -168,11 +168,10 @@ export class EventsService {
       orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
       take: limit + 1, // one extra row tells us whether another page exists
     });
-    const items = rows.slice(0, limit).map(toEventResponse);
-    const last = items[items.length - 1];
-    return rows.length > limit && last
-      ? { items, nextCursor: encodeCursor({ at: last.startsAt, id: last.id }) }
-      : { items };
+    return toPage(rows, limit, toEventResponse, (row) => ({
+      at: row.startsAt.toISOString(),
+      id: row.id,
+    }));
   }
 
   private async requireActive(tx: Tx, id: string): Promise<void> {

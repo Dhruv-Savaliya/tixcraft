@@ -47,7 +47,7 @@ describe('GET /bookings/me pagination (e2e, server-side, mocked persistence)', (
     expect(JSON.stringify(booking.findMany.mock.calls[0][0].where)).toContain(USER);
   });
 
-  it('omits the header on the last page and ignores any userId in the query', async () => {
+  it('rejects a client-supplied userId and omits the header on the last page', async () => {
     booking.findMany.mockResolvedValue([row(1)]);
 
     const res = await get('/api/bookings/me?limit=5&userId=someone-else').expect(400);

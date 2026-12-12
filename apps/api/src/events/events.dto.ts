@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { MAX_LIMIT } from '../common/pagination/cursor';
+import { PageQueryDto } from '../common/pagination/page-query.dto';
 import {
   IsInt,
   IsISO8601,
@@ -54,11 +54,6 @@ export class AddSeatsDto {
   @Min(1)
   @Max(1_000_000)
   seats!: number;
-}
-
-export class PageQueryDto {
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(MAX_LIMIT) limit?: number;
-  @IsOptional() @IsString() @IsNotEmpty() @MaxLength(500) cursor?: string;
 }
 
 export class SearchEventsQueryDto extends PageQueryDto {

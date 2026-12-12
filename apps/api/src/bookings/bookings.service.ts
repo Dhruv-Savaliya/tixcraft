@@ -2,7 +2,9 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { BookingResponse } from '@tixcraft/contracts';
 import { CLOCK, type Clock } from '../common/clock/clock';
 import { AppException } from '../common/errors/app.exception';
+import { DEFAULT_LIMIT, decodeCursor, toPage, type Page } from '../common/pagination/cursor';
 import { PrismaService } from '../database/prisma.service';
+import type { PageParams } from '../events/events.service';
 
 interface BookingRow {
   id: string;
@@ -87,13 +89,27 @@ export class BookingsService {
     });
   }
 
-  async listMine(userId: string): Promise<BookingResponse[]> {
+  /** Newest first. Keyset over (bookedAt, id) descending; the user comes only from the verified JWT. */
+  async listMine(userId: string, page: PageParams): Promise<Page<BookingResponse>> {
+    const limit = page.limit ?? DEFAULT_LIMIT;
+    const clauses: object[] = [{ userId }];
+    if (page.cursor) {
+      const after = decodeCursor(page.cursor);
+      const bookedAt = new Date(after.at);
+      clauses.push({ OR: [{ bookedAt: { lt: bookedAt } }, { bookedAt, id: { lt: after.id } }] });
+    }
     const rows = await this.prisma.client.booking.findMany({
-      where: { userId },
+      where: { AND: clauses },
       include: { event: true },
-      orderBy: [{ bookedAt: 'desc' }, { id: 'asc' }],
+      orderBy: [{ bookedAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
     });
-    return rows.map((row) => toBookingResponse(row, row.event));
+    return toPage(
+      rows,
+      limit,
+      (row) => toBookingResponse(row, row.event),
+      (row) => ({ at: row.bookedAt.toISOString(), id: row.id }),
+    );
   }
 
   cancel(userId: string, bookingId: string): Promise<BookingResponse> {

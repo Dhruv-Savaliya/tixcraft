@@ -41,3 +41,21 @@ export function decodeCursor(cursor: string): CursorPosition {
   }
   return { at: s, id: i };
 }
+
+/**
+ * Turns `limit + 1` fetched rows into a page: the extra row only proves another page exists,
+ * so it is dropped and the cursor points at the last row that is returned.
+ */
+export function toPage<TRow, TItem>(
+  rows: TRow[],
+  limit: number,
+  toItem: (row: TRow) => TItem,
+  positionOf: (row: TRow) => CursorPosition,
+): Page<TItem> {
+  const kept = rows.slice(0, limit);
+  const last = kept[kept.length - 1];
+  const items = kept.map(toItem);
+  return rows.length > limit && last
+    ? { items, nextCursor: encodeCursor(positionOf(last)) }
+    : { items };
+}

@@ -19,13 +19,8 @@ import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import type { Response } from 'express';
 import type { Page } from '../common/pagination/cursor';
-import {
-  AddSeatsDto,
-  CreateEventDto,
-  PageQueryDto,
-  SearchEventsQueryDto,
-  UpdateEventDto,
-} from './events.dto';
+import { PageQueryDto } from '../common/pagination/page-query.dto';
+import { AddSeatsDto, CreateEventDto, SearchEventsQueryDto, UpdateEventDto } from './events.dto';
 import { EventsService } from './events.service';
 
 /** Body stays a plain array (API contract); the next-page cursor travels in X-Next-Cursor. */
