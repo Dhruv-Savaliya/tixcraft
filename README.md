@@ -3,7 +3,7 @@
 > **Engineered for experiences.**  
 > Full-stack Event Ticket Booking System — Incubyte Software Craftsperson Apprenticeship TDD Kata foundation.
 
-**Current Status:** Phase 1 foundation is initialized (`@tixcraft/web`, `@tixcraft/api`, `@tixcraft/contracts`, Prisma schema + initial SQL constraints migration, and live health/readiness verification). Business features (auth, events, booking, cancellation) are intentionally unimplemented and will be built incrementally through TDD in Phases 3–7.
+**Current Status:** All 11 required REST endpoints and the customer/admin SPA flows are implemented test-first: register/login with JWT, role-based access control, event CRUD with soft delete, search, add-seats, transactional booking (no overselling, price snapshot), booking history and owner-only cancellation. See [Test Report](#test-report) for measured results.
 
 ---
 
@@ -25,10 +25,10 @@
 - **Shared Packages:** `@tixcraft/contracts`, `@tixcraft/typescript-config`, `@tixcraft/eslint-config`
 - **Testing:** Jest (`30.5.2`), Supertest (`7.3.2`), Vitest (`5.1.2`), React Testing Library, Testing Library `user-event`, Playwright (`1.66.0`)
 
-### Intended Future Dependencies (Added in Corresponding TDD Phases)
+### Added for the features
 
-- **Phase 3 (Auth & Security):** `@nestjs/jwt`, `@nestjs/passport`, `passport`, `passport-jwt`, `@types/passport-jwt`, `bcrypt`, `@types/bcrypt`, `@nestjs/throttler`
-- **Phase 3–7 (Frontend Forms):** `react-hook-form`, `@hookform/resolvers`
+- **Auth:** `@nestjs/jwt` v11 (v12 is ESM-only and incompatible with this CommonJS build) and `bcryptjs` (pure JS, no native build step). No Passport — a small `JwtAuthGuard` verifies the bearer token.
+- **Not added (time-boxed):** auth rate limiting (`429 RATE_LIMITED` in the spec) and `react-hook-form`; forms use plain controlled inputs.
 
 ---
 
@@ -139,18 +139,60 @@ tixcraft/
 - `pnpm test:unit` — Backend Jest unit tests + Frontend Vitest/RTL tests
 - `pnpm --filter @tixcraft/api test:e2e` — Supertest HTTP endpoint tests
 - `pnpm test:integration` — Isolated PostgreSQL constraint & readiness tests (requires `TEST_DATABASE_URL`; aborts if missing or matching dev/prod DB)
-- `pnpm db:seed` — **Deferred until Phase 3** (exits with explicit notice until `Users` & env-configured Admin bootstrap are implemented)
+- `pnpm db:seed` — Creates/re-asserts the admin account from `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `apps/api/.env` (public registration can never create an admin)
 
 ---
 
-## Current Limitations & Roadmap
+## API Overview
 
-- **Database Connection:** No live Supabase/local PostgreSQL credentials are configured in this checkout yet, so `pnpm db:migrate` and `pnpm test:integration` remain blocked until `DATABASE_URL`, `DIRECT_URL`, and `TEST_DATABASE_URL` are provided. Without a database, `GET /api/health/ready` honestly reports `503 DATABASE_UNAVAILABLE`.
-- **Upcoming TDD Phases:**
-  - **Phase 3:** User registration, login, JWT verification, role-based guards, admin bootstrap seed
-  - **Phase 4:** Events CRUD, search/filtering, soft deletion, `add-seats`
-  - **Phase 5–6:** Atomic ticket booking, historical price snapshots, concurrency tests, owner-only cancellation
-  - **Phase 7–9:** Full SPA flows, Playwright E2E coverage, test reports, optional deployment
+All routes are under `/api`; JSON; `Authorization: Bearer <JWT>` on everything except auth. Errors use `{ statusCode, code, message }`. Money is integer INR paise. Full contract: [docs/05](docs/05-api-requirements-and-contracts.md).
+
+| Endpoint                     | Access        | Success                                                                                            |
+| ---------------------------- | ------------- | -------------------------------------------------------------------------------------------------- |
+| `POST /auth/register`        | Public        | `201` `{id,email,role}` (always `CUSTOMER`)                                                        |
+| `POST /auth/login`           | Public        | `200` `{accessToken,user}`                                                                         |
+| `POST /events`               | Admin         | `201` Event                                                                                        |
+| `GET /events`                | Authenticated | `200` upcoming, non-deleted events                                                                 |
+| `GET /events/search`         | Authenticated | `200` filters: `name`, `venue`, `category`, `dateFrom`, `dateTo`, `minPriceMinor`, `maxPriceMinor` |
+| `PUT /events/:id`            | Admin         | `200` Event (seats only change via add-seats)                                                      |
+| `DELETE /events/:id`         | Admin         | `204` soft delete, bookings preserved                                                              |
+| `POST /events/:id/book`      | Authenticated | `201` Booking `{tickets}`                                                                          |
+| `POST /events/:id/add-seats` | Admin         | `200` Event `{seats}`                                                                              |
+| `GET /bookings/me`           | Authenticated | `200` own bookings with event summary                                                              |
+| `POST /bookings/:id/cancel`  | Owner only    | `200` Booking, seats restored once                                                                 |
+
+### Key design decisions
+
+- **No overselling:** booking and cancellation run in one Prisma transaction that first takes `SELECT … FOR UPDATE` on the event row (same lock order everywhere), re-checks state under the lock, then writes. A failed booking insert rolls the seat decrement back. Verified against real PostgreSQL with 12 parallel bookings on 5 seats.
+- **Price snapshot:** `totalPriceMinor = price × tickets` is stored at booking time; later price edits do not change it.
+- **Time boundary:** `startsAt <= now` is not bookable or cancellable. The clock is injected (`CLOCK`) so this is deterministic in tests.
+- **Event codes** are trimmed and upper-cased; uniqueness is enforced by a database unique index and surfaced as `409 DUPLICATE_EVENT_CODE`. Emails are trimmed and lower-cased (`409 DUPLICATE_EMAIL`).
+- **Admin cannot cancel someone else's booking** (`403`); identity always comes from the verified JWT, never the request body. Unknown body fields are rejected (`400`), which blocks role injection.
+- **Frontend session:** the JWT is kept in `sessionStorage` (cleared with the tab) and attached by one API helper. Any `401` clears the session and redirects to login. UI hiding is only usability; the API enforces every rule.
+
+---
+
+## Test Report
+
+Backend features were written test-first (see the `test(...)` RED commit followed by the `feat(...)` GREEN commit for each slice in `git log`). Results below are measured, not estimated.
+
+| Suite                                        | Command                                 | Result                                                                                                                                                                                                                          |
+| -------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API unit (Jest, mocked persistence)          | `pnpm --filter @tixcraft/api test:unit` | 72 passed                                                                                                                                                                                                                       |
+| API HTTP e2e (Supertest, mocked persistence) | `pnpm --filter @tixcraft/api test:e2e`  | 34 passed                                                                                                                                                                                                                       |
+| Web unit/component (Vitest + RTL)            | `pnpm --filter @tixcraft/web test:unit` | 26 passed                                                                                                                                                                                                                       |
+| PostgreSQL integration (real DB)             | `pnpm test:integration`                 | Passes in GitHub Actions against a PostgreSQL 16 service (concurrent booking/cancel, rollback, constraints, search, soft delete). Requires `TEST_DATABASE_URL`; not run on the author's machine, which has no local PostgreSQL. |
+| Web e2e (Playwright)                         | `pnpm --filter @tixcraft/web test:e2e`  | Foundation smoke test in CI; full customer/admin browser journeys are not yet automated                                                                                                                                         |
+
+Coverage was not measured and no target is claimed.
+
+---
+
+## Known Gaps
+
+- No auth rate limiting yet (`429`), no deployment, and no screenshots yet.
+- Playwright covers only the foundation smoke test; booking/cancel/admin flows are covered by component tests with mocked `fetch`, plus API-level integration tests.
+- `prompts/` currently holds the master prompt; the full Claude Code session export still needs to be added (after redacting local paths and credentials).
 
 ---
 
@@ -166,3 +208,11 @@ tixcraft/
 - Checked npm package dist-tags and peer dependencies to select compatible stable versions (Node `24.18.0`, Prisma `7.10.1` instead of `8.0.0-rc`, NestJS `11.2.12` CJS for Jest compatibility, TypeScript `5.9.3`, Next.js `16.5.1`).
 - Executed TDD Red-Green cycles for `GET /api/health`, `GET /api/health/ready`, and the frontend `HealthStatusCard` component, observing real failing runs before writing implementation code.
 - Configured integration test safeguards in `apps/api/test/run-integration-tests.cjs` to prevent destructive runs against missing, development, or production databases.
+
+- **Claude Code (Claude Sonnet 5.5):** Implemented authentication/RBAC, events, search, booking and cancellation in the API and the matching SPA screens. For each slice it wrote failing tests first and committed them (RED), then implemented (GREEN). Commits carry a `Co-Authored-By: Claude Sonnet 5.5` trailer.
+
+### Reflection
+
+- The real-PostgreSQL integration test caught a genuine contract bug the mocked tests could not: `POST /bookings/:id/cancel` returned `201` instead of `200`. Mocked service tests prove logic; only the database run proves locking, rollback and constraints.
+- `@nestjs/jwt` v12 failed under Jest/CommonJS, so v11 was pinned instead of changing the build setup.
+- I must still be able to explain every file myself (request → guard → service → transaction); AI output was reviewed, not trusted blindly.
