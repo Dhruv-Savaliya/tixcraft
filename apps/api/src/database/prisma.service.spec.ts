@@ -1,6 +1,9 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { ConfigService } from '@nestjs/config';
 import type { AppEnv } from '../config/env';
-import { buildPgPoolConfig, PrismaService } from './prisma.service';
+import { buildPgPoolConfig, loadSslCaCertificate, PrismaService } from './prisma.service';
 
 describe('buildPgPoolConfig', () => {
   it('enables SSL with relaxed cert chain for Supabase pooler URLs even when sslmode=require is present', () => {
@@ -59,5 +62,29 @@ describe('PrismaService', () => {
     expect(service.isConfigured()).toBe(false);
     await expect(service.checkConnection()).resolves.toBe(false);
     expect(() => service.client).toThrow('DATABASE_URL is not configured');
+  });
+});
+
+describe('loadSslCaCertificate', () => {
+  it('returns undefined when no path is configured', () => {
+    expect(loadSslCaCertificate(undefined)).toBeUndefined();
+  });
+
+  it('reads the PEM certificate from the configured path', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tixcraft-ca-'));
+    const file = join(dir, 'ca.pem');
+    writeFileSync(file, '-----BEGIN CERTIFICATE-----\nabc\n-----END CERTIFICATE-----\n');
+
+    try {
+      expect(loadSslCaCertificate(file)).toContain('BEGIN CERTIFICATE');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('fails fast with a clear error when the certificate file is missing', () => {
+    expect(() => loadSslCaCertificate('/nonexistent/supabase-ca.pem')).toThrow(
+      /DATABASE_SSL_CA_PATH.*cannot be read/,
+    );
   });
 });

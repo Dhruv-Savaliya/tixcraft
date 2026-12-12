@@ -8,6 +8,13 @@ describe('validateEnv', () => {
     expect(env.CORS_ORIGIN).toBe('http://localhost:3000');
   });
 
+  it('accepts an optional DATABASE_SSL_CA_PATH and treats empty as unset', () => {
+    expect(
+      validateEnv({ DATABASE_SSL_CA_PATH: './certs/supabase-ca.pem' }).DATABASE_SSL_CA_PATH,
+    ).toBe('./certs/supabase-ca.pem');
+    expect(validateEnv({ DATABASE_SSL_CA_PATH: '' }).DATABASE_SSL_CA_PATH).toBeUndefined();
+  });
+
   it('rejects invalid database URL scheme', () => {
     expect(() =>
       validateEnv({
