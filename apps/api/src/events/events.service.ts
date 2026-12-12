@@ -3,7 +3,13 @@ import type { EventResponse } from '@tixcraft/contracts';
 import { CLOCK, type Clock } from '../common/clock/clock';
 import { AppException } from '../common/errors/app.exception';
 import { PrismaService } from '../database/prisma.service';
+import { DEFAULT_LIMIT, decodeCursor, encodeCursor, type Page } from '../common/pagination/cursor';
 import { buildSearchWhere, type EventSearchQuery } from './event-search';
+
+export interface PageParams {
+  limit?: number;
+  cursor?: string;
+}
 
 export const MAX_CAPACITY = 1_000_000;
 
@@ -59,6 +65,8 @@ function rethrowDuplicate(error: unknown): never {
   throw error;
 }
 
+type Tx = Parameters<Parameters<PrismaService['client']['$transaction']>[0]>[0];
+
 @Injectable()
 export class EventsService {
   constructor(
@@ -78,33 +86,35 @@ export class EventsService {
     }
   }
 
-  async listUpcoming(): Promise<EventResponse[]> {
-    return this.findMany({ deletedAt: null, startsAt: { gt: this.now() } });
+  listUpcoming(page: PageParams): Promise<Page<EventResponse>> {
+    return this.findPage({ deletedAt: null, startsAt: { gt: this.now() } }, page);
   }
 
-  async search(query: EventSearchQuery): Promise<EventResponse[]> {
-    return this.findMany(buildSearchWhere(query, this.now()));
+  search(query: EventSearchQuery & PageParams): Promise<Page<EventResponse>> {
+    return this.findPage(buildSearchWhere(query, this.now()), query);
   }
 
   async update(id: string, input: EventDetailsInput): Promise<EventResponse> {
-    await this.requireActive(id);
-    try {
-      const row = await this.prisma.client.event.update({
-        where: { id },
-        data: normalizeDetails(input),
-      });
-      return toEventResponse(row);
-    } catch (error) {
-      return rethrowDuplicate(error);
-    }
+    return this.withEventLock(id, async (tx) => {
+      await this.requireActive(tx, id);
+      try {
+        return toEventResponse(
+          await tx.event.update({ where: { id }, data: normalizeDetails(input) }),
+        );
+      } catch (error) {
+        return rethrowDuplicate(error);
+      }
+    });
   }
 
   async remove(id: string): Promise<void> {
-    const row = await this.prisma.client.event.findUnique({ where: { id } });
-    if (!row || row.deletedAt) {
-      throw new AppException(404, 'NOT_FOUND', 'Event not found');
-    }
-    await this.prisma.client.event.update({ where: { id }, data: { deletedAt: this.now() } });
+    await this.withEventLock(id, async (tx) => {
+      const row = await tx.event.findUnique({ where: { id } });
+      if (!row || row.deletedAt) {
+        throw new AppException(404, 'NOT_FOUND', 'Event not found');
+      }
+      await tx.event.update({ where: { id }, data: { deletedAt: this.now() } });
+    });
   }
 
   async addSeats(id: string, seats: number): Promise<EventResponse> {
@@ -136,16 +146,37 @@ export class EventsService {
     });
   }
 
-  private async findMany(where: object): Promise<EventResponse[]> {
-    const rows = await this.prisma.client.event.findMany({
-      where,
-      orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+  /** Same lock and order as booking/cancel: the event row first, so admin writes serialize with them. */
+  private withEventLock<T>(id: string, work: (tx: Tx) => Promise<T>): Promise<T> {
+    return this.prisma.client.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM events WHERE id = ${id}::uuid FOR UPDATE`;
+      return work(tx);
     });
-    return rows.map(toEventResponse);
   }
 
-  private async requireActive(id: string): Promise<void> {
-    const row = await this.prisma.client.event.findUnique({ where: { id } });
+  /** Keyset pagination on (startsAt, id): stable under inserts and index-friendly, unlike OFFSET. */
+  private async findPage(base: object, page: PageParams): Promise<Page<EventResponse>> {
+    const limit = page.limit ?? DEFAULT_LIMIT;
+    const clauses: object[] = [base];
+    if (page.cursor) {
+      const after = decodeCursor(page.cursor);
+      const startsAt = new Date(after.startsAt);
+      clauses.push({ OR: [{ startsAt: { gt: startsAt } }, { startsAt, id: { gt: after.id } }] });
+    }
+    const rows = await this.prisma.client.event.findMany({
+      where: { AND: clauses },
+      orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+      take: limit + 1, // one extra row tells us whether another page exists
+    });
+    const items = rows.slice(0, limit).map(toEventResponse);
+    const last = items[items.length - 1];
+    return rows.length > limit && last
+      ? { items, nextCursor: encodeCursor({ startsAt: last.startsAt, id: last.id }) }
+      : { items };
+  }
+
+  private async requireActive(tx: Tx, id: string): Promise<void> {
+    const row = await tx.event.findUnique({ where: { id } });
     if (!row) {
       throw new AppException(404, 'NOT_FOUND', 'Event not found');
     }

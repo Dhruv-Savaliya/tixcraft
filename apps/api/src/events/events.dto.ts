@@ -1,4 +1,5 @@
 import { Type } from 'class-transformer';
+import { MAX_LIMIT } from '../common/pagination/cursor';
 import {
   IsInt,
   IsISO8601,
@@ -55,7 +56,12 @@ export class AddSeatsDto {
   seats!: number;
 }
 
-export class SearchEventsQueryDto {
+export class PageQueryDto {
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(MAX_LIMIT) limit?: number;
+  @IsOptional() @IsString() @IsNotEmpty() @MaxLength(500) cursor?: string;
+}
+
+export class SearchEventsQueryDto extends PageQueryDto {
   @IsOptional() @IsString() @IsNotEmpty() @MaxLength(200) name?: string;
   @IsOptional() @IsString() @IsNotEmpty() @MaxLength(200) venue?: string;
   @IsOptional() @IsString() @IsNotEmpty() @MaxLength(100) category?: string;

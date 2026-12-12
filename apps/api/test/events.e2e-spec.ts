@@ -26,7 +26,11 @@ describe('Events API authorization & validation (e2e, mocked persistence)', () =
   };
 
   beforeAll(async () => {
-    app = await createTestApp({ client: { event }, isConfigured: () => true });
+    const tx = { event, $queryRaw: jest.fn().mockResolvedValue([]) };
+    app = await createTestApp({
+      client: { event, $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) },
+      isConfigured: () => true,
+    });
     const jwt = app.get(JwtService);
     admin = await jwt.signAsync({ sub: UUID, role: 'ADMIN' });
     customer = await jwt.signAsync({ sub: UUID, role: 'CUSTOMER' });

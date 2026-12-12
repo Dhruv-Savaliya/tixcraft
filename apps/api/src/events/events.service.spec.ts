@@ -89,7 +89,8 @@ describe('EventsService.create', () => {
 });
 
 describe('EventsService.listUpcoming (server-side keyset pagination)', () => {
-  const pos = (n: number) => row({ id: `e${n}`, startsAt: new Date(`2027-01-0${n}T10:00:00Z`) });
+  const uid = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+  const pos = (n: number) => row({ id: uid(n), startsAt: new Date(`2027-01-0${n}T10:00:00Z`) });
 
   it('queries only non-deleted future events, ordered by startsAt then id, one row over the limit', async () => {
     const { service, event } = setup();
@@ -113,17 +114,17 @@ describe('EventsService.listUpcoming (server-side keyset pagination)', () => {
     const page = await service.listUpcoming({ limit: 2 });
 
     expect(event.findMany.mock.calls[0][0].take).toBe(3);
-    expect(page.items.map((e) => e.id)).toEqual(['e1', 'e2']);
+    expect(page.items.map((e) => e.id)).toEqual([uid(1), uid(2)]);
     expect(decodeCursor(page.nextCursor ?? '')).toEqual({
       startsAt: '2027-01-02T10:00:00.000Z',
-      id: 'e2',
+      id: uid(2),
     });
   });
 
   it('continues strictly after the cursor position (startsAt, then id)', async () => {
     const { service, event } = setup();
     event.findMany.mockResolvedValue([]);
-    const cursor = encodeCursor({ startsAt: '2027-01-02T10:00:00.000Z', id: 'e2' });
+    const cursor = encodeCursor({ startsAt: '2027-01-02T10:00:00.000Z', id: uid(2) });
 
     await service.listUpcoming({ cursor });
 
@@ -131,7 +132,7 @@ describe('EventsService.listUpcoming (server-side keyset pagination)', () => {
     expect(where.AND).toContainEqual({
       OR: [
         { startsAt: { gt: new Date('2027-01-02T10:00:00.000Z') } },
-        { startsAt: new Date('2027-01-02T10:00:00.000Z'), id: { gt: 'e2' } },
+        { startsAt: new Date('2027-01-02T10:00:00.000Z'), id: { gt: uid(2) } },
       ],
     });
   });
