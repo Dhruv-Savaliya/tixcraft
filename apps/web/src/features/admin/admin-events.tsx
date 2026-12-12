@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { ErrorNotice } from '@/components/ui/error-notice';
 import { Field } from '@/components/ui/field';
+import { StatusBadge } from '@/components/ui/status-badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRequireAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/authed-request';
@@ -73,19 +74,27 @@ export function AdminEvents() {
   }
   if (!isAdmin) {
     return (
-      <div role="alert" className="rounded-2xl border border-red-300 bg-red-50 p-6 text-[#B91C1C]">
-        <h1 className="text-xl font-semibold">Access denied</h1>
-        <p className="text-sm">Only administrators can manage events.</p>
+      <div
+        role="alert"
+        className="rounded-2xl border border-[var(--tix-error)]/30 bg-[var(--tix-error-bg)] p-6 text-[var(--tix-error)]"
+      >
+        <h1 className="text-2xl font-semibold">Access denied</h1>
+        <p className="mt-1 text-sm">Only administrators can manage events.</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold tracking-tight">Manage events</h1>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="space-y-1">
+          <h1 className="text-4xl font-semibold">Manage events</h1>
+          <p className="text-[var(--tix-muted)]">
+            Create and edit events, add seats, or remove an event from sale. Bookings are kept.
+          </p>
+        </div>
         <Button onClick={() => setModal({ kind: 'form', event: null })}>New event</Button>
-      </div>
+      </header>
 
       {query.isPending && <Skeleton className="h-32" />}
       {query.isError && (
@@ -97,15 +106,16 @@ export function AdminEvents() {
         />
       )}
       {query.items?.length === 0 && (
-        <p className="rounded-2xl border border-dashed border-[var(--tix-border)] p-8 text-center text-[var(--tix-muted)]">
-          No upcoming events. Create one to get started.
-        </p>
+        <div className="rounded-2xl border border-dashed border-[var(--tix-border)] p-10 text-center">
+          <p className="text-lg font-semibold">No upcoming events</p>
+          <p className="mt-1 text-[var(--tix-muted)]">Create an event to open it for booking.</p>
+        </div>
       )}
 
       {query.items && query.items.length > 0 && (
         <div className="overflow-x-auto rounded-2xl border border-[var(--tix-border)] bg-[var(--tix-surface)]">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-[var(--tix-border)] text-[var(--tix-muted)]">
+          <table className="w-full min-w-[44rem] text-left text-sm">
+            <thead className="border-b border-[var(--tix-border)] bg-[var(--tix-tint)] text-[var(--tix-muted)]">
               <tr>
                 <th className="p-3">Code</th>
                 <th className="p-3">Event</th>
@@ -118,14 +128,27 @@ export function AdminEvents() {
             <tbody>
               {query.items.map((event) => (
                 <tr key={event.id} className="border-b border-[var(--tix-border)] last:border-0">
-                  <td className="p-3">{event.eventCode}</td>
+                  <td className="p-3 text-[var(--tix-muted)]">{event.eventCode}</td>
                   <td className="p-3">
                     <span className="font-medium">{event.name}</span>
                     <span className="block text-xs text-[var(--tix-muted)]">{event.venue}</span>
                   </td>
                   <td className="p-3">{formatDateTime(event.startsAt)}</td>
                   <td className="p-3">{formatInr(event.ticketPriceMinor)}</td>
-                  <td className="p-3">{event.seatsAvailable}</td>
+                  <td className="p-3">
+                    <span>{event.seatsAvailable}</span>
+                    {event.seatsAvailable === 0 ? (
+                      <StatusBadge tone="muted" className="ml-2">
+                        Sold out
+                      </StatusBadge>
+                    ) : (
+                      event.seatsAvailable <= 5 && (
+                        <span className="ml-2 rounded bg-[var(--tix-marquee-bg)] px-1.5 text-xs font-medium text-[var(--tix-marquee)]">
+                          Low
+                        </span>
+                      )
+                    )}
+                  </td>
                   <td className="p-3">
                     <div className="flex flex-wrap gap-2">
                       <Button
