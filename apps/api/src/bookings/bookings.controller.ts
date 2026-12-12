@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { BookingResponse } from '@tixcraft/contracts';
 import { CurrentUser } from '../auth/current-user.decorator';
@@ -29,6 +38,7 @@ export class BookingsController {
   }
 
   @Post('bookings/:id/cancel')
+  @HttpCode(200)
   cancel(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) bookingId: string,
