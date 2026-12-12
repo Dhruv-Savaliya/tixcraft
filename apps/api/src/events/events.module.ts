@@ -1,5 +1,10 @@
 import { Module } from '@nestjs/common';
+import { EventsController } from './events.controller';
+import { EventsService } from './events.service';
 
-/** Events module boundary — CRUD, search, and add-seats will be implemented via Phase 4 TDD. */
-@Module({})
+@Module({
+  controllers: [EventsController],
+  providers: [EventsService],
+  exports: [EventsService],
+})
 export class EventsModule {}

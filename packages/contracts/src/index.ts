@@ -29,3 +29,14 @@ export interface LoginResponse {
   accessToken: string;
   user: UserSummary;
 }
+
+export interface EventResponse {
+  id: string;
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: string;
+  startsAt: string;
+  ticketPriceMinor: number;
+  seatsAvailable: number;
+}

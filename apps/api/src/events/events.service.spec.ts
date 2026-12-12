@@ -18,7 +18,12 @@ const row = (over: object = {}) => ({
 });
 
 function setup() {
-  const event = { create: jest.fn(), findMany: jest.fn(), findUnique: jest.fn(), update: jest.fn() };
+  const event = {
+    create: jest.fn(),
+    findMany: jest.fn(),
+    findUnique: jest.fn(),
+    update: jest.fn(),
+  };
   const booking = { aggregate: jest.fn() };
   const tx = { event, booking, $queryRaw: jest.fn().mockResolvedValue([]) };
   const prisma = {
@@ -64,7 +69,9 @@ describe('EventsService.create', () => {
 
   it('rejects a start time that is not in the future', async () => {
     const { service, event } = setup();
-    await expect(service.create({ ...dto, startsAt: '2026-01-01T00:00:00Z' })).rejects.toMatchObject({
+    await expect(
+      service.create({ ...dto, startsAt: '2026-01-01T00:00:00Z' }),
+    ).rejects.toMatchObject({
       status: 400,
     });
     expect(event.create).not.toHaveBeenCalled();
@@ -112,7 +119,11 @@ describe('buildSearchWhere', () => {
       ),
     ).toEqual({
       deletedAt: null,
-      startsAt: { gt: NOW, gte: new Date('2027-01-01T00:00:00Z'), lte: new Date('2027-02-01T00:00:00Z') },
+      startsAt: {
+        gt: NOW,
+        gte: new Date('2027-01-01T00:00:00Z'),
+        lte: new Date('2027-02-01T00:00:00Z'),
+      },
       name: { contains: 'tech', mode: 'insensitive' },
       venue: { contains: 'ahd', mode: 'insensitive' },
       category: { equals: 'Conference', mode: 'insensitive' },
