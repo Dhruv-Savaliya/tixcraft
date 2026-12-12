@@ -7,18 +7,22 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useSyncExternalStore,
+  useState,
   type ReactNode,
 } from 'react';
 import type { LoginResponse, UserSummary } from '@tixcraft/contracts';
+import { logoutSession, refreshSession } from '@/services/auth';
+import { ApiClientError } from './api-client';
 
-const SESSION_KEY = 'tixcraft.session';
 export const UNAUTHORIZED_EVENT = 'tixcraft:unauthorized';
+
+/** Refresh this long before the access token expires. */
+const REFRESH_MARGIN_MS = 60_000;
 
 interface AuthContextValue {
   user: UserSummary | null;
   token: string | null;
-  /** False until the stored session has been read on the client. */
+  /** False until the on-load session restore (POST /auth/refresh) has settled. */
   ready: boolean;
   setSession: (session: LoginResponse) => void;
   logout: () => void;
@@ -26,61 +30,85 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const SESSION_CHANGED = 'tixcraft:session-changed';
-
-function subscribe(onChange: () => void): () => void {
-  window.addEventListener(SESSION_CHANGED, onChange);
-  return () => window.removeEventListener(SESSION_CHANGED, onChange);
+function expiryMs(token: string): number | null {
+  try {
+    const payload = JSON.parse(
+      atob((token.split('.')[1] ?? '').replace(/-/g, '+').replace(/_/g, '/')),
+    );
+    return typeof payload.exp === 'number' ? payload.exp * 1000 : null;
+  } catch {
+    return null;
+  }
 }
 
-const noopSubscribe = () => () => undefined;
-
-/** Token lives in sessionStorage (cleared with the tab); never in localStorage or logs. */
-export function AuthProvider({ children }: { children: ReactNode }) {
-  // The raw string is a stable snapshot; the server snapshot is null so SSR and hydration agree.
-  const raw = useSyncExternalStore(
-    subscribe,
-    () => sessionStorage.getItem(SESSION_KEY),
-    () => null,
-  );
-  const ready = useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
-  );
-
-  const session = useMemo<LoginResponse | null>(() => {
-    try {
-      return raw ? (JSON.parse(raw) as LoginResponse) : null;
-    } catch {
-      return null;
-    }
-  }, [raw]);
-
-  const logout = useCallback(() => {
-    sessionStorage.removeItem(SESSION_KEY);
-    window.dispatchEvent(new Event(SESSION_CHANGED));
-  }, []);
-
-  const setSession = useCallback((next: LoginResponse) => {
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify(next));
-    window.dispatchEvent(new Event(SESSION_CHANGED));
-  }, []);
+/**
+ * The access token lives only in memory (not web storage, so XSS cannot read it). The session
+ * survives reloads through the HttpOnly refresh cookie, which is exchanged for a new token.
+ * `initialSession`: undefined = restore from the cookie, null/value = already known (tests).
+ */
+export function AuthProvider({
+  children,
+  initialSession,
+}: {
+  children: ReactNode;
+  initialSession?: LoginResponse | null;
+}) {
+  const [session, setSession] = useState<LoginResponse | null>(initialSession ?? null);
+  const [ready, setReady] = useState(initialSession !== undefined);
 
   useEffect(() => {
-    window.addEventListener(UNAUTHORIZED_EVENT, logout);
-    return () => window.removeEventListener(UNAUTHORIZED_EVENT, logout);
-  }, [logout]);
+    if (initialSession !== undefined) {
+      return;
+    }
+    refreshSession()
+      .then(setSession)
+      .catch(() => setSession(null))
+      .finally(() => setReady(true));
+  }, [initialSession]);
+
+  // Renew shortly before expiry so requests rarely meet an expired token.
+  const accessToken = session?.accessToken ?? null;
+  useEffect(() => {
+    const expiresAt = accessToken ? expiryMs(accessToken) : null;
+    if (expiresAt === null) {
+      return;
+    }
+    const timer = setTimeout(
+      () => {
+        refreshSession()
+          .then(setSession)
+          .catch((error: unknown) => {
+            // Only an auth failure ends the session; a network blip keeps it until the next 401.
+            if (error instanceof ApiClientError && error.statusCode === 401) {
+              setSession(null);
+            }
+          });
+      },
+      Math.max(expiresAt - REFRESH_MARGIN_MS - Date.now(), 0),
+    );
+    return () => clearTimeout(timer);
+  }, [accessToken]);
+
+  const logout = useCallback(() => {
+    setSession(null);
+    logoutSession().catch(() => undefined); // best effort: the cookie is also cleared server-side
+  }, []);
+
+  const unauthorized = useCallback(() => setSession(null), []);
+  useEffect(() => {
+    window.addEventListener(UNAUTHORIZED_EVENT, unauthorized);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, unauthorized);
+  }, [unauthorized]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
       user: session?.user ?? null,
-      token: session?.accessToken ?? null,
+      token: accessToken,
       ready,
       setSession,
       logout,
     }),
-    [session, ready, setSession, logout],
+    [session, accessToken, ready, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

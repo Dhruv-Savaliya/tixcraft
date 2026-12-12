@@ -8,3 +8,18 @@ export const login = (email: string, password: string) =>
 
 export const register = (email: string, password: string) =>
   apiRequest<UserSummary>('/auth/register', json({ email, password }));
+
+let inflightRefresh: Promise<LoginResponse> | null = null;
+
+/**
+ * Single-flight: a refresh token is single-use, so two concurrent refreshes (React StrictMode,
+ * timer + page load) must share one request or the server would treat the second as token reuse.
+ */
+export function refreshSession(): Promise<LoginResponse> {
+  inflightRefresh ??= apiRequest<LoginResponse>('/auth/refresh', { method: 'POST' }).finally(() => {
+    inflightRefresh = null;
+  });
+  return inflightRefresh;
+}
+
+export const logoutSession = () => apiRequest<void>('/auth/logout', { method: 'POST' });

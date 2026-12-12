@@ -35,6 +35,7 @@ export async function apiRequest<TResponse>(
       ...init,
       headers,
       cache: 'no-store',
+      credentials: 'include', // sends the HttpOnly refresh cookie to the API origin
     });
   } catch (error) {
     const detail = error instanceof Error ? error.message : 'Network request failed';
