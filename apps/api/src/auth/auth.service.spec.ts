@@ -1,7 +1,14 @@
 import { JwtService } from '@nestjs/jwt';
+
 import * as bcrypt from 'bcryptjs';
 import { AuthService } from './auth.service';
 import { SessionService } from './session.service';
+
+// Pass-through mock so the test can count password comparisons.
+jest.mock('bcryptjs', () => {
+  const actual = jest.requireActual<typeof import('bcryptjs')>('bcryptjs');
+  return { ...actual, compare: jest.fn(actual.compare) };
+});
 
 type UserRow = { id: string; email: string; passwordHash: string; role: 'CUSTOMER' | 'ADMIN' };
 
@@ -80,11 +87,11 @@ describe('AuthService.login', () => {
 
   it('still compares against a dummy hash for an unknown email, so timing does not reveal accounts', async () => {
     const { service } = await seeded();
-    const compare = jest.spyOn(bcrypt, 'compare');
+    const compare = bcrypt.compare as unknown as jest.Mock;
+    compare.mockClear();
 
     await expect(service.login('zzz@b.co', 'Secret123!')).rejects.toMatchObject({ status: 401 });
 
     expect(compare).toHaveBeenCalledTimes(1);
-    compare.mockRestore();
   });
 });
