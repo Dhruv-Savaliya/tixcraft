@@ -30,3 +30,24 @@ export function readRefreshCookie(req: Request): string | undefined {
   }
   return undefined;
 }
+
+export const OAUTH_COOKIE = 'tix_oauth';
+
+/** Short-lived (10 min) state for the Google redirect. Lax so it survives the top-level return. */
+export function setOAuthCookie(res: Response, value: string): void {
+  res.cookie(OAUTH_COOKIE, value, { ...options(), maxAge: 10 * 60 * 1000 });
+}
+
+export function clearOAuthCookie(res: Response): void {
+  res.clearCookie(OAUTH_COOKIE, options());
+}
+
+export function readOAuthCookie(req: Request): string | undefined {
+  for (const part of (req.headers.cookie ?? '').split(';')) {
+    const [name, ...rest] = part.trim().split('=');
+    if (name === OAUTH_COOKIE) {
+      return decodeURIComponent(rest.join('='));
+    }
+  }
+  return undefined;
+}

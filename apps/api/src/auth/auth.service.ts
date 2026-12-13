@@ -13,6 +13,7 @@ import {
   verifyEmailEmail,
 } from '../mail/mail.templates';
 import { EmailTokenService } from './email-token.service';
+import type { GoogleProfile } from './google-auth.service';
 import { SessionService, type Session } from './session.service';
 import { toUserSummary } from './user-summary';
 
@@ -187,6 +188,60 @@ export class AuthService {
         data: { revokedAt: now },
       }),
     ]);
+  }
+
+  /**
+   * Google identity -> session. Accounts are matched by the stable subject id only. A matching
+   * email on a password account is NOT merged (that would let anyone who controls a Google address
+   * take over an existing account); the user must sign in and link Google while authenticated.
+   * Google users are always CUSTOMER and never receive roles from OAuth data.
+   */
+  async googleSignIn(profile: GoogleProfile, linkUserId: string | null): Promise<Session> {
+    const db = this.prisma.client;
+    const owner = await db.user.findUnique({ where: { googleSub: profile.sub } });
+
+    if (linkUserId) {
+      const me = await db.user.findUnique({ where: { id: linkUserId } });
+      if (!me)
+        throw new AppException(401, 'UNAUTHENTICATED', 'Session expired. Please sign in again');
+      if (owner && owner.id !== me.id) {
+        throw new AppException(
+          409,
+          'GOOGLE_ALREADY_LINKED',
+          'That Google account is already linked to another Tixcraft account.',
+        );
+      }
+      const linked = await db.user.update({
+        where: { id: me.id },
+        data: { googleSub: profile.sub },
+      });
+      return this.sessions.start(toUserSummary(linked));
+    }
+
+    if (owner) return this.sessions.start(toUserSummary(owner));
+
+    const clash = new AppException(
+      409,
+      'GOOGLE_EMAIL_EXISTS',
+      'An account with this email already exists. Sign in with your password, then link Google from your account page.',
+    );
+    if (await db.user.findUnique({ where: { email: profile.email } })) throw clash;
+    try {
+      const created = await db.user.create({
+        data: {
+          email: profile.email,
+          name: profile.name?.slice(0, 80) ?? null,
+          passwordHash: null,
+          googleSub: profile.sub,
+          emailVerifiedAt: this.now(),
+          role: 'CUSTOMER',
+        },
+      });
+      return this.sessions.start(toUserSummary(created));
+    } catch (error) {
+      if ((error as { code?: string }).code === 'P2002') throw clash;
+      throw error;
+    }
   }
 }
 

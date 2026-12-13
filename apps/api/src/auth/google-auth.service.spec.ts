@@ -24,7 +24,10 @@ const config = {
 const jwt = new JwtService({ secret: 'x'.repeat(32) });
 
 function make() {
-  mockClient.generateCodeVerifierAsync.mockResolvedValue({ codeVerifier: 'ver', codeChallenge: 'chal' });
+  mockClient.generateCodeVerifierAsync.mockResolvedValue({
+    codeVerifier: 'ver',
+    codeChallenge: 'chal',
+  });
   mockClient.generateAuthUrl.mockImplementation(
     (o: Record<string, string>) =>
       `https://accounts.google.com/o/oauth2/v2/auth?state=${o.state}&code_challenge=${o.code_challenge}&code_challenge_method=${o.code_challenge_method}`,

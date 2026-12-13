@@ -6,6 +6,7 @@ import type { AppEnv } from '../config/env';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { EmailTokenService } from './email-token.service';
+import { GoogleAuthService } from './google-auth.service';
 import { OriginGuard } from './origin.guard';
 import { SessionService } from './session.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
@@ -39,6 +40,7 @@ import { RolesGuard } from './roles.guard';
   providers: [
     AuthService,
     EmailTokenService,
+    GoogleAuthService,
     SessionService,
     OriginGuard,
     JwtAuthGuard,

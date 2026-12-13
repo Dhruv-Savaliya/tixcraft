@@ -1,4 +1,16 @@
-import { Body, Controller, HttpCode, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Patch,
+  Post,
+  Query,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { ApiTags } from '@nestjs/swagger';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import type { LoginResponse, UserSummary } from '@tixcraft/contracts';
@@ -18,7 +30,16 @@ import { AuthService } from './auth.service';
 import { CurrentUser } from './current-user.decorator';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { OriginGuard } from './origin.guard';
-import { clearRefreshCookie, readRefreshCookie, setRefreshCookie } from './refresh-cookie';
+import {
+  clearOAuthCookie,
+  clearRefreshCookie,
+  readOAuthCookie,
+  readRefreshCookie,
+  setOAuthCookie,
+  setRefreshCookie,
+} from './refresh-cookie';
+import { GoogleAuthService } from './google-auth.service';
+import type { AppEnv } from '../config/env';
 import { SessionService, type Session } from './session.service';
 
 @ApiTags('auth')
@@ -28,7 +49,14 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly sessions: SessionService,
+    private readonly google: GoogleAuthService,
+    private readonly config: ConfigService<AppEnv, true>,
   ) {}
+
+  /** Redirect targets are built only from APP_URL, never from request input (no open redirect). */
+  private appUrl(path: string): string {
+    return `${this.config.get('APP_URL', { infer: true }).replace(/\/+$/, '')}${path}`;
+  }
 
   @Post('register')
   register(@Body() dto: RegisterDto): Promise<UserSummary> {
@@ -69,6 +97,67 @@ export class AuthController {
   async resetPassword(@Body() dto: ResetPasswordDto): Promise<{ message: string }> {
     await this.auth.resetPassword(dto.token, dto.newPassword);
     return { message: 'Password updated. Sign in with your new password.' };
+  }
+
+  @Get('google')
+  async googleStart(@Res() res: Response): Promise<void> {
+    if (!this.google.isConfigured()) {
+      return res.redirect(302, this.appUrl('/login?error=GOOGLE_UNAVAILABLE'));
+    }
+    const { url, cookie } = await this.google.start();
+    setOAuthCookie(res, cookie);
+    res.redirect(302, url);
+  }
+
+  /** Authenticated: starts the flow that attaches Google to the signed-in account. */
+  @Post('google/link')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  async googleLink(
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ url: string }> {
+    if (!this.google.isConfigured()) {
+      throw new AppException(
+        503,
+        'GOOGLE_UNAVAILABLE',
+        'Google sign-in is not available right now',
+      );
+    }
+    const { url, cookie } = await this.google.start(user.id);
+    setOAuthCookie(res, cookie);
+    return { url };
+  }
+
+  @Get('google/callback')
+  async googleCallback(
+    @Query('code') code: string | undefined,
+    @Query('state') state: string | undefined,
+    @Query('error') providerError: string | undefined,
+    @Req() req: Request,
+    @Res() res: Response,
+  ): Promise<void> {
+    const cookie = readOAuthCookie(req);
+    clearOAuthCookie(res);
+    const back = (error: string, path = '/login') =>
+      res.redirect(302, this.appUrl(`${path}?error=${encodeURIComponent(error)}`));
+    if (providerError || !code || !state) {
+      return back(providerError === 'access_denied' ? 'GOOGLE_DENIED' : 'GOOGLE_AUTH_FAILED');
+    }
+    try {
+      const { profile, linkUserId } = await this.google.complete(code, state, cookie);
+      const session = await this.auth.googleSignIn(profile, linkUserId);
+      // The session travels only in the HttpOnly cookie; the page then calls /auth/refresh.
+      setRefreshCookie(res, session.refreshToken);
+      res.redirect(
+        302,
+        this.appUrl(linkUserId ? '/profile?google=linked' : '/auth/google/complete'),
+      );
+    } catch (error) {
+      const code =
+        (error as { response?: { code?: string } }).response?.code ?? 'GOOGLE_AUTH_FAILED';
+      back(code);
+    }
   }
 
   @Patch('me')
