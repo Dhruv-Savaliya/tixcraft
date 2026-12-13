@@ -1,9 +1,17 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { BookingResponse } from '@tixcraft/contracts';
 import { CLOCK, type Clock } from '../common/clock/clock';
 import { AppException } from '../common/errors/app.exception';
 import { DEFAULT_LIMIT, decodeCursor, toPage, type Page } from '../common/pagination/cursor';
+import type { AppEnv } from '../config/env';
 import { PrismaService } from '../database/prisma.service';
+import { MailService } from '../mail/mail.service';
+import {
+  bookingCancelledEmail,
+  bookingConfirmedEmail,
+  type BookingMailData,
+} from '../mail/mail.templates';
 import type { PageParams } from '../events/events.service';
 
 export interface BookingListParams extends PageParams {
@@ -53,12 +61,42 @@ function toBookingResponse(row: BookingRow, event?: EventSummaryRow | null): Boo
 
 @Injectable()
 export class BookingsService {
+  private readonly logger = new Logger(BookingsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     @Inject(CLOCK) private readonly now: Clock,
+    private readonly mail: MailService,
+    private readonly config: ConfigService<AppEnv, true>,
   ) {}
 
-  book(userId: string, eventId: string, tickets: number): Promise<BookingResponse> {
+  /**
+   * Emails after the transaction has committed, never inside it, and only to verified addresses.
+   * Fire-and-forget: a mail outage must not change the result of a booking.
+   */
+  private notify(
+    userId: string,
+    build: (
+      appUrl: string,
+      data: BookingMailData,
+    ) => { subject: string; html: string; text: string },
+    data: BookingMailData,
+  ): void {
+    void (async () => {
+      const user = await this.prisma.client.user.findUnique({ where: { id: userId } });
+      if (!user?.emailVerifiedAt) return;
+      const appUrl = this.config.get('APP_URL', { infer: true }).replace(/\/+$/, '');
+      await this.mail.send({ to: user.email, ...build(appUrl, data) });
+    })().catch((error: Error) => this.logger.warn(`Booking email failed: ${error.message}`));
+  }
+
+  async book(userId: string, eventId: string, tickets: number): Promise<BookingResponse> {
+    const { response, mailData } = await this.bookInTransaction(userId, eventId, tickets);
+    this.notify(userId, bookingConfirmedEmail, mailData);
+    return response;
+  }
+
+  private bookInTransaction(userId: string, eventId: string, tickets: number) {
     return this.prisma.client.$transaction(async (tx) => {
       // Row lock: concurrent bookings of the same event queue here, so stock can never go negative.
       await tx.$queryRaw`SELECT id FROM events WHERE id = ${eventId}::uuid FOR UPDATE`;
@@ -89,7 +127,17 @@ export class BookingsService {
           status: 'CONFIRMED',
         },
       });
-      return toBookingResponse(booking);
+      return {
+        response: toBookingResponse(booking),
+        mailData: {
+          id: booking.id,
+          eventName: event.name,
+          venue: event.venue,
+          startsAt: event.startsAt,
+          tickets,
+          totalMinor: Number(booking.totalPriceMinor),
+        },
+      };
     });
   }
 
@@ -119,7 +167,13 @@ export class BookingsService {
     );
   }
 
-  cancel(userId: string, bookingId: string): Promise<BookingResponse> {
+  async cancel(userId: string, bookingId: string): Promise<BookingResponse> {
+    const { response, mailData } = await this.cancelInTransaction(userId, bookingId);
+    this.notify(userId, bookingCancelledEmail, mailData);
+    return response;
+  }
+
+  private cancelInTransaction(userId: string, bookingId: string) {
     return this.prisma.client.$transaction(async (tx) => {
       const preview = await tx.booking.findUnique({ where: { id: bookingId } });
       if (!preview) {
@@ -153,7 +207,17 @@ export class BookingsService {
         where: { id: booking.eventId },
         data: { seatsAvailable: { increment: booking.ticketCount } },
       });
-      return toBookingResponse(cancelled);
+      return {
+        response: toBookingResponse(cancelled),
+        mailData: {
+          id: cancelled.id,
+          eventName: booking.event.name,
+          venue: booking.event.venue,
+          startsAt: booking.event.startsAt,
+          tickets: booking.ticketCount,
+          totalMinor: Number(cancelled.totalPriceMinor),
+        },
+      };
     });
   }
 }

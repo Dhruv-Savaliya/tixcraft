@@ -36,7 +36,9 @@ function setup() {
     findMany: jest.fn(),
     update: jest.fn(),
   };
-  const user = { findUnique: jest.fn().mockResolvedValue({ email: 'a@b.co', emailVerifiedAt: NOW }) };
+  const user = {
+    findUnique: jest.fn().mockResolvedValue({ email: 'a@b.co', emailVerifiedAt: NOW }),
+  };
   const mail = { send: jest.fn().mockResolvedValue(true) };
   const config = { get: () => 'https://app.example' };
   const tx = { event, booking, $queryRaw: jest.fn().mockResolvedValue([]) };
@@ -299,7 +301,10 @@ describe('booking emails', () => {
     expect(mail.send.mock.calls[0][0].subject).toMatch(/cancelled/i);
 
     mail.send.mockClear();
-    booking.findUnique.mockResolvedValue({ ...bookingRow({ status: 'CANCELLED' }), event: eventRow() });
+    booking.findUnique.mockResolvedValue({
+      ...bookingRow({ status: 'CANCELLED' }),
+      event: eventRow(),
+    });
     await expect(service.cancel('u1', 'b1')).rejects.toMatchObject({ status: 409 });
     await flush();
     expect(mail.send).not.toHaveBeenCalled();
