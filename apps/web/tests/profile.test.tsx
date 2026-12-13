@@ -1,0 +1,125 @@
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MainNav } from '@/components/layout/main-nav';
+import { ProfilePage } from '@/features/account/profile-page';
+import { apiError, json, push, renderApp, seedSession } from './helpers';
+
+const calls = (fragment: string) =>
+  vi.mocked(fetch).mock.calls.filter((c) => String(c[0]).includes(fragment));
+
+async function fillPasswords(
+  user: ReturnType<typeof userEvent.setup>,
+  current: string,
+  next: string,
+  confirm: string,
+) {
+  await user.type(screen.getByLabelText('Current password'), current);
+  await user.type(screen.getByLabelText('New password'), next);
+  await user.type(screen.getByLabelText('Confirm new password'), confirm);
+}
+
+describe('ProfilePage', () => {
+  beforeEach(() => {
+    seedSession('CUSTOMER');
+    push.mockClear();
+    vi.stubGlobal('fetch', vi.fn());
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('shows the account email and role', () => {
+    renderApp(<ProfilePage />);
+    expect(screen.getByRole('heading', { level: 1, name: /your account/i })).toBeInTheDocument();
+    expect(screen.getByText('u@example.com')).toBeInTheDocument();
+    expect(screen.getByText('Customer')).toBeInTheDocument();
+  });
+
+  it('changes the password with the bearer token and confirms it', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      json({
+        accessToken: 'tok-new',
+        user: { id: 'u1', email: 'u@example.com', role: 'CUSTOMER' },
+      }),
+    );
+    const user = userEvent.setup();
+    renderApp(<ProfilePage />);
+
+    await fillPasswords(user, 'Old-password-1', 'Brand-new-pass-1', 'Brand-new-pass-1');
+    await user.click(screen.getByRole('button', { name: /change password/i }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(/password updated/i);
+    const [url, init] = calls('/auth/change-password')[0] ?? [];
+    expect(String(url)).toMatch(/\/auth\/change-password$/);
+    expect(init?.method).toBe('POST');
+    expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer tok-123');
+    expect(JSON.parse(String(init?.body))).toEqual({
+      currentPassword: 'Old-password-1',
+      newPassword: 'Brand-new-pass-1',
+    });
+    expect(screen.getByLabelText('Current password')).toHaveValue('');
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('refuses a mismatched confirmation without calling the API', async () => {
+    const user = userEvent.setup();
+    renderApp(<ProfilePage />);
+
+    await fillPasswords(user, 'Old-password-1', 'Brand-new-pass-1', 'Different-pass-2');
+    await user.click(screen.getByRole('button', { name: /change password/i }));
+
+    expect(await screen.findByText(/do not match/i)).toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('refuses a new password shorter than 8 characters without calling the API', async () => {
+    const user = userEvent.setup();
+    renderApp(<ProfilePage />);
+
+    await fillPasswords(user, 'Old-password-1', 'short', 'short');
+    await user.click(screen.getByRole('button', { name: /change password/i }));
+
+    expect(await screen.findByText(/at least 8 characters/i)).toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('shows the API message for a wrong current password and keeps the user signed in', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      apiError(400, 'VALIDATION_ERROR', 'Current password is incorrect'),
+    );
+    const user = userEvent.setup();
+    renderApp(<ProfilePage />);
+
+    await fillPasswords(user, 'wrong-password', 'Brand-new-pass-1', 'Brand-new-pass-1');
+    await user.click(screen.getByRole('button', { name: /change password/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Current password is incorrect');
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByText('u@example.com')).toBeInTheDocument();
+  });
+
+  it('ignores a second click while the request is in flight', async () => {
+    let finish: (r: Response) => void = () => {};
+    vi.mocked(fetch).mockImplementation(() => new Promise<Response>((r) => (finish = r)));
+    const user = userEvent.setup();
+    renderApp(<ProfilePage />);
+
+    await fillPasswords(user, 'Old-password-1', 'Brand-new-pass-1', 'Brand-new-pass-1');
+    const button = screen.getByRole('button', { name: /change password/i });
+    await user.click(button);
+    await waitFor(() => expect(button).toBeDisabled());
+    await user.click(button);
+
+    expect(calls('/auth/change-password')).toHaveLength(1);
+    finish(
+      json({ accessToken: 't', user: { id: 'u1', email: 'u@example.com', role: 'CUSTOMER' } }),
+    );
+  });
+});
+
+describe('Account link in the main navigation', () => {
+  it('appears for signed-in users and points to /profile', () => {
+    seedSession('CUSTOMER');
+    renderApp(<MainNav />);
+    expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/profile');
+  });
+});
