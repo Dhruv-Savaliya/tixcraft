@@ -1,6 +1,6 @@
 # AI session history
 
-Original AI session logs for this assessment. Nothing is summarised, reordered or converted; only the redactions listed below were applied. Session 02 was exported on 13 Dec 2026 afternoon, so work after that is not in it.
+Original AI session logs for this assessment. Nothing is summarised, reordered or converted; only the redactions listed below were applied. Session 02 was re-exported on 13 Dec 2026 after the redesign, CI fixes and final checks.
 
 | File | What it is |
 | --- | --- |
