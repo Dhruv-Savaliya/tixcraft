@@ -71,7 +71,7 @@ export function BookingList() {
           {errorMessage(cancel.error)}
         </p>
       )}
-      {query.isPending && token && <Skeleton className="h-32" />}
+      {query.isPending && <Skeleton className="min-h-[70dvh]" />}
       {query.isError && (
         <ErrorNotice
           title="Could not load bookings"

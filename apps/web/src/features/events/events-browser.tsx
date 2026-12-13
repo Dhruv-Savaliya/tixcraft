@@ -183,8 +183,11 @@ export function EventsBrowser() {
         </p>
       )}
 
-      {query.isPending && token && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+      {query.isPending && (
+        <div
+          className="grid min-h-[70dvh] content-start gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          aria-busy="true"
+        >
           <Skeleton className="h-56" />
           <Skeleton className="h-56" />
           <Skeleton className="h-56" />

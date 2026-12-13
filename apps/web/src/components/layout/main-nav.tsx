@@ -30,7 +30,7 @@ export function MainNav() {
   const router = useRouter();
 
   return (
-    <nav aria-label="Primary" className="flex flex-wrap items-center gap-1 text-sm">
+    <nav aria-label="Primary" className="flex min-h-11 flex-wrap items-center gap-1 text-sm">
       {user ? (
         <>
           <NavLink href="/events">Events</NavLink>
