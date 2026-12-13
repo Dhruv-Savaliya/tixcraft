@@ -8,7 +8,6 @@ import { ClockModule } from './common/clock/clock';
 import { DatabaseModule } from './database/database.module';
 import { EventsModule } from './events/events.module';
 import { HealthModule } from './health/health.module';
-import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
@@ -20,7 +19,6 @@ import { UsersModule } from './users/users.module';
     DatabaseModule,
     HealthModule,
     AuthModule,
-    UsersModule,
     EventsModule,
     BookingsModule,
     AdminModule,
