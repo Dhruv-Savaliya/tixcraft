@@ -1,0 +1,17 @@
+Final upgrade request, 13 Dec 2026 (verbatim in substance; no credentials or local paths were present).
+
+Take Tixcraft to the next level: a real event discovery and ticket booking product that understands its users, not a generic AI-generated site. Deadline 10 PM IST, submit by 9:30 PM. Check GitHub commits and Actions, local changes, Render backend and Vercel frontend. Act as product manager, senior engineer and UX architect; use installed skills; delegate if possible.
+
+Product thinking: landing creates curiosity, discovery personal relevance, event details anticipation, booking confidence, confirmation satisfaction. Apply Hick, Fitts, recognition over recall, Gestalt, progressive disclosure, hierarchy, user control, system feedback. Document why each decision benefits the user as hypotheses.
+
+Design: photography-led, expressive, original; Figma-style design system; light/dark; redesign all pages; categories, upcoming, weekend, free and personalised recommendations from real data; check the schema before adding images; licensed artwork and honest fallbacks; keep protected APIs protected.
+
+Personalisation (if time): category preferences, saved and recently viewed events, deterministic recommendations, change and reset, no invented trending or social proof.
+
+Booking and security: show event, date, venue, quantity, unit price, total, availability and cancellation rules before confirming; keep atomic booking/cancellation, ownership, server-side inventory checks, RBAC, historical prices; handle duplicate submits, concurrency, sold-out, expired sessions and ambiguous network failures without auto-retry; real countdown only; no fake checkout timer or seat-hold claims; premium ticket with the real reference and no fake QR security claim.
+
+Motion and accessibility: purposeful motion, reduced-motion, keyboard, focus, contrast, mobile; no heavy dependencies.
+
+Tasks: concise task docs; prioritise core requirements; do not start email verification, payments, seat holds or infrastructure changes.
+
+Testing and release: genuine red-green-refactor; Playwright screenshots in light/dark, desktop/mobile; full customer and admin journeys; lint, types, unit, integration, e2e, build; check production after pushing; no destructive tests on the live database; assessment co-author format; update My AI Usage, README, test report and screenshots; finish with an honest report.

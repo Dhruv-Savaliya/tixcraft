@@ -68,3 +68,20 @@ A fresh `git clone` of `main` into an empty folder, then the steps above: instal
 - Integration and browser journeys were verified in CI, not on the author's machine.
 - Screenshots in the README use sample data served by mocked API responses.
 - No load test was run, so no throughput claim is made.
+
+## Addendum: final upgrade (13 Dec, evening)
+
+Measured locally on the final working tree:
+
+| Suite                                                | Result                                      |
+| ---------------------------------------------------- | ------------------------------------------- |
+| API unit                                             | 107 passed (12 suites), unchanged           |
+| API HTTP e2e                                         | 77 passed (11 suites), unchanged            |
+| Web unit/component                                   | **174 passed**, 31 files (was 136; +38 new) |
+| `pnpm lint`, `pnpm format:check`, web `tsc --noEmit` | Passed                                      |
+
+New red-then-green tests: `discovery.test.ts` and `preferences.test.ts` (weekend window in IST, countdown, `startsAt <= now`, deterministic recommendations, per-user storage, reset, corrupt storage), `discovery-ui.test.tsx` (quick filters send the right API params, category chips, picks, saved, recent, reset), `booking-confidence.test.tsx` (everything shown before confirm, no "held" claims, one POST on double click, unknown-outcome handling with no retry, retry kept after a definite rejection), ticket status/countdown/honesty, landing strip (visitors trigger no protected call), profile reset. The RED runs were observed failing before each implementation commit (10 of 14 failed in the largest batch; the 4 passing were regression guards).
+
+Browser screenshots: 40 full-page captures (visitor, customer, admin; light and dark; 1280 px and 390 px) in `docs/screenshots/final/`, taken in Microsoft Edge through Playwright against the Next dev server with mocked API responses.
+
+**Not verified:** the Playwright journeys and PostgreSQL integration suite were not run locally (no database; running them against production would create accounts in the live database). They run in CI. Selectors in `journeys.spec.ts` were reviewed against the UI changes by reading, not by execution. No automated accessibility audit (axe) was run; contrast and target sizes were checked by eye and by token choice only. The production deployment of this change is checked after the push.

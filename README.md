@@ -164,6 +164,8 @@ Captured from the production build with sample data (mocked API responses), so t
 | ---------------------------------------------------- | ----------------------------------- |
 | ![Events, dark](docs/screenshots/08-events-dark.png) | ![FAQ](docs/screenshots/09-faq.png) |
 
+Final screenshots (light and dark, desktop 1280 px and phone 390 px, visitor, customer and admin views, booking dialog, ticket): [docs/screenshots/final/](docs/screenshots/final). They use mocked API responses with sample data.
+
 ---
 
 ## Deployment (Vercel + Render)
@@ -265,6 +267,16 @@ List endpoints (`GET /events`, `GET /events/search`, `GET /bookings/me`) are pag
 - **Admin overview:** live events, upcoming, sold out, bookings, tickets sold, revenue, customers.
 - **Hardening:** constant-time login (a dummy bcrypt compare for unknown emails, so timing cannot reveal which emails exist); security headers on the web app (nosniff, frame denial, referrer and permissions policy, CSP without script-src because Next and the theme script are inline); 60 s request timeout and a "server may be waking up" notice for Render cold starts.
 
+### Discovery and personalisation (final upgrade, 13 Dec)
+
+Design reasoning, hypotheses and rejected alternatives: [docs/10](docs/10-product-ux-and-design-system.md); task split: [docs/11](docs/11-workstreams-and-tasks.md). No schema, API or auth change.
+
+- **Discovery:** quick filters (This weekend in IST, Free, category chips built from real events) are real `/events/search` calls; the landing page shows the next three real events to signed-in users.
+- **Artwork:** events have no image field, so cards use original generated per-category artwork, labelled as illustrative.
+- **Personalisation (optional, this browser only):** chosen interests, saved and recently viewed events in `localStorage` per user; deterministic "Picked for you"; change or reset on the events and account pages. No popularity or "trending" claims, because there is no such data.
+- **Booking confidence:** dialog shows event, venue, IST date, countdown, unit price, availability, total and the cancellation rule. No seat hold exists, so none is claimed and there is no checkout timer. A network failure, timeout or 502/503/504 is treated as an unknown outcome: no retry, a pointer to My bookings.
+- **Ticket:** status, countdown and booking reference, with a note that it is not a scannable entry code.
+
 ### Key design decisions
 
 - **No overselling:** booking and cancellation run in one Prisma transaction that first takes `SELECT … FOR UPDATE` on the event row (same lock order everywhere), re-checks state under the lock, then writes. A failed booking insert rolls the seat decrement back. Verified against real PostgreSQL with 12 parallel bookings on 5 seats.
@@ -287,7 +299,7 @@ Features were written test-first: a `test(...)` commit that fails, then the `fea
 | -------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------- |
 | API unit (Jest, mocked persistence)          | `pnpm --filter @tixcraft/api test:unit` | 107 passed                                                          |
 | API HTTP e2e (Supertest, mocked persistence) | `pnpm --filter @tixcraft/api test:e2e`  | 77 passed                                                           |
-| Web unit/component (Vitest + RTL)            | `pnpm --filter @tixcraft/web test:unit` | 136 passed (25 files)                                               |
+| Web unit/component (Vitest + RTL)            | `pnpm --filter @tixcraft/web test:unit` | 174 passed (31 files)                                               |
 | PostgreSQL integration (real DB)             | `pnpm test:integration`                 | Passes in GitHub Actions (PostgreSQL 16); needs `TEST_DATABASE_URL` |
 | Browser journeys (Playwright, real stack)    | `pnpm --filter @tixcraft/web test:e2e`  | 6 journeys; 5 passed against production                             |     |
 
@@ -301,7 +313,9 @@ The integration and browser suites run in CI because the author's machine has no
 
 - Deployed (Vercel + Render + Supabase) and browser-tested on the live domain; no load test, so no throughput claim.
 - Not built: email verification and forgot/reset password. They need an email provider key (for example Resend or SMTP), a verified sender domain, a reset-token table (migration) and the frontend URL for links. Nothing was faked.
-- Not built: favourites (needs a new table); CSP has no `script-src`.
+- Saved events and interests are stored per browser, not per account (no table by design); they do not follow a user to another device. Rails such as "Picked for you" use the first loaded page of events.
+- Countdowns use the browser clock; the server decides at booking time.
+- Not built: CSP has no `script-src`.
 - Migrations are not automatic on Render unless the build command ends with `pnpm db:migrate`. Apply additive migrations before API code that reads the new column goes live (a missed `users.name` migration caused ~12 minutes of 500s on login and registration on 13 Dec; fixed by running `prisma migrate deploy`).
 - Two browser tabs refreshing at the same instant can look like token reuse and sign the user out (no grace window).
 - A role change applies when the access token is renewed (up to 15 minutes); no multi-factor sign-in.
@@ -316,6 +330,8 @@ The integration and browser suites run in CI because the author's machine has no
 
 - **ChatGPT:** Used during Phase 0 to draft planning documents (`docs/01`–`09` content baseline) and structure the master development prompt (`prompts/master-prompt.txt`).
 - **Antigravity:** Used during Phase 0–1 to convert the engineering specifications into Markdown files, reconcile [phase-0.md](docs/phase-0.md), configure the pnpm workspace, shared packages, NestJS/Prisma/Next.js foundation, and implement the initial `health`, `health/ready`, and frontend connectivity status via TDD.
+
+- **Claude Code, final upgrade session (13 Dec):** discovery, personalisation, booking-confidence and ticket work described in [docs/10](docs/10-product-ux-and-design-system.md). Genuine red/green commits (tests first, failing, committed, then implementation), screenshots from real Edge via Playwright, and an honest list of what was not verified. The original prompt is kept in `prompts/final-upgrade-prompt-2026-12-13.txt`.
 
 ### Verification Performed
 
