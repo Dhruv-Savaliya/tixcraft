@@ -34,4 +34,13 @@ describe('MainNav', () => {
     expect(screen.queryByRole('link', { name: 'Events' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
   });
+
+  it('links Status to the status page and does not mark it active on the home page', () => {
+    seedSession(null);
+    renderApp(<MainNav />);
+
+    const status = screen.getByRole('link', { name: 'Status' });
+    expect(status).toHaveAttribute('href', '/status');
+    expect(status).not.toHaveAttribute('aria-current');
+  });
 });
