@@ -19,7 +19,9 @@ Cancelled bookings remain stored for historical integrity.
 | `users.id` | UUID primary key |
 | `users.email` | `TEXT` unique, normalized lowercase |
 | `users.name` | `TEXT` nullable display name; CHECK `chk_users_name_length` (non-blank, max 80). Migration `20261213190000_user_name`, additive. |
-| `users.password_hash` | `TEXT` not null; never returned |
+| `users.password_hash` | `TEXT` nullable (null = Google-only account); never returned. CHECK `chk_users_has_credential`: password hash or `google_sub` must exist. |
+| `users.email_verified_at` / `google_sub` | `TIMESTAMPTZ` nullable; `TEXT` unique nullable (stable Google subject id). Migration `20261213200000_email_tokens_google`. |
+| `email_tokens` | `user_id` FK (cascade), `purpose` enum `VERIFY_EMAIL`/`RESET_PASSWORD`, unique `token_hash` (SHA-256), `expires_at`, `used_at`. |
 | `users.role` / `created_at` | Enum `CUSTOMER`/`ADMIN`; default `CUSTOMER`; `timestamptz` |
 | `events.id` / `event_code` | UUID PK; normalized unique `TEXT` code |
 | `events.name` / `venue` / `category` | `TEXT` not null; nonblank; category flexible or validated list |

@@ -35,6 +35,20 @@ All 11 paths and access rules are mandatory. Payload and status details are prop
 
 `UserSummary` now carries `name: string | null`. Not built (documented limitation): email verification and forgot/reset password, which need an email provider, a verified sender and a reset-token table.
 
+### Authentication additions: email, recovery and Google (implemented)
+
+| Endpoint / access | Behaviour |
+|---|---|
+| `POST /api/auth/verify-email` *(Public)* | `{token}` → `200 {verified:true}`. Single use, 30 minute expiry; POST only so link scanners cannot consume it. Errors `400` `INVALID_TOKEN`, `TOKEN_USED`, `TOKEN_EXPIRED`. |
+| `POST /api/auth/resend-verification` *(Public)* | `{email}` → always `200`; sends only if the account exists, is unverified and the last email is over 60 s old. |
+| `POST /api/auth/forgot-password` *(Public)* | `{email}` → always `200` (no account enumeration). Password accounts get a 15 minute reset link; Google-only accounts get a notice with no link. |
+| `POST /api/auth/reset-password` *(Public)* | `{token,newPassword}` → `200`; consumes the token atomically, replaces the hash, revokes every refresh token. |
+| `GET /api/auth/google` *(Public)* | `302` to Google (code flow, PKCE S256, state, nonce). Sets HttpOnly `tix_oauth` (10 min, signed with a separate secret). |
+| `GET /api/auth/google/callback` *(Public)* | Validates state, nonce, id-token audience/issuer/expiry and `email_verified`; sets the refresh cookie and `302`s to `APP_URL/auth/google/complete` (no tokens in URLs). Failures `302` to `APP_URL/login?error=CODE`. |
+| `POST /api/auth/google/link` *(Authenticated)* | `200 {url}`; links Google to the signed-in account. Email match alone never merges accounts. |
+
+`UserSummary` adds `emailVerified`, `hasPassword`, `googleLinked`. Login is **not** blocked for unverified users (assessment flow preserved); booking emails go only to verified addresses. Existing accounts stay unverified until they verify.
+
 ### Authorization
 
 Server identifies current user from verified JWT; never accept `userId` or `role` from client to establish identity. Admin routes require `ADMIN`; cancellation requires actual booking ownership even for an admin. All non-auth routes require a valid token.

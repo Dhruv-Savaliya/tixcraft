@@ -248,6 +248,10 @@ All routes are under `/api`; JSON; `Authorization: Bearer <JWT>` on everything e
 | `PATCH /auth/me`             | Authenticated | `200` update display name (extra)                                                                  |
 | `POST /auth/change-password` | Authenticated | `200` new session; other sessions revoked (extra)                                                  |
 | `GET /admin/stats`           | Admin         | `200` totals for the admin overview (extra)                                                        |
+| `POST /auth/verify-email`    | Public        | `200` consume a verification link (extra)                                                          |
+| `POST /auth/forgot-password` | Public        | `200` always; sends a reset link when allowed (extra)                                              |
+| `POST /auth/reset-password`  | Public        | `200` new password, all sessions revoked (extra)                                                   |
+| `GET /auth/google`           | Public        | `302` to Google; callback sets the session cookie (extra)                                          |
 | `POST /events`               | Admin         | `201` Event                                                                                        |
 | `GET /events`                | Authenticated | `200` upcoming, non-deleted events                                                                 |
 | `GET /events/search`         | Authenticated | `200` filters: `name`, `venue`, `category`, `dateFrom`, `dateTo`, `minPriceMinor`, `maxPriceMinor` |
@@ -276,6 +280,14 @@ Design reasoning, hypotheses and rejected alternatives: [docs/10](docs/10-produc
 - **Personalisation (optional, this browser only):** chosen interests, saved and recently viewed events in `localStorage` per user; deterministic "Picked for you"; change or reset on the events and account pages. No popularity or "trending" claims, because there is no such data.
 - **Booking confidence:** dialog shows event, venue, IST date, countdown, unit price, availability, total and the cancellation rule. No seat hold exists, so none is claimed and there is no checkout timer. A network failure, timeout or 502/503/504 is treated as an unknown outcome: no retry, a pointer to My bookings.
 - **Ticket:** status, countdown and booking reference, with a note that it is not a scannable entry code.
+
+### Email, recovery and Google sign-in
+
+- **Email (Brevo REST API, not SMTP):** `MailModule` sends branded HTML + plain-text emails for verification, password reset, booking confirmation and booking cancellation. A provider outage is logged and never fails registration or a booking (mail is sent after the data is committed). Booking emails go only to verified addresses.
+- **Verification:** 30 minute, single-use, hashed tokens; the link opens a page and the user presses **Confirm email** (a POST), so mail scanners that GET links cannot use the token up. Login is not blocked for unverified users (keeps the assessment contract); existing accounts stay unverified until they verify.
+- **Password recovery:** 15 minute single-use link, identical response for known and unknown emails, 60 s per-account cooldown, resets revoke every session. Google-only accounts get a notice, never a reset link.
+- **Google:** authorization-code flow with PKCE, state and nonce via `google-auth-library`; the id token is verified (signature, issuer, audience, expiry, `email_verified`); accounts are matched by Google's stable `sub`. A matching email on a password account is refused (`GOOGLE_EMAIL_EXISTS`); linking requires being signed in. Google users are always `CUSTOMER`. The callback sets the HttpOnly refresh cookie and redirects to `APP_URL`; no token ever appears in a URL.
+- Required API environment: `MAIL_PROVIDER=brevo`, `BREVO_API_KEY`, `MAIL_FROM_NAME`, `MAIL_FROM_EMAIL` (a sender verified in Brevo), `APP_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`. The Google console must list the callback URL exactly.
 
 ### Key design decisions
 
@@ -312,7 +324,7 @@ The integration and browser suites run in CI because the author's machine has no
 ## Known Gaps
 
 - Deployed (Vercel + Render + Supabase) and browser-tested on the live domain; no load test, so no throughput claim.
-- Not built: email verification and forgot/reset password. They need an email provider key (for example Resend or SMTP), a verified sender domain, a reset-token table (migration) and the frontend URL for links. Nothing was faked.
+- Email verification, password reset and Google sign-in are implemented and tested with mocked providers. Real Brevo delivery and the Google consent screen need the deployed credentials and are verified by hand (see the test report).
 - Saved events and interests are stored per browser, not per account (no table by design); they do not follow a user to another device. Rails such as "Picked for you" use the first loaded page of events.
 - Countdowns use the browser clock; the server decides at booking time.
 - Not built: CSP has no `script-src`.
