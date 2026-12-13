@@ -168,3 +168,18 @@ describe('EventsBrowser', () => {
     expect(url.searchParams.get('cursor')).toBe('cur-1');
   });
 });
+
+describe('EventsBrowser loading layout', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('reserves the list area with a busy placeholder while the session is still restoring', () => {
+    seedSession(null);
+    // The refresh request never settles, so the session stays unresolved.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => {})),
+    );
+    const { container } = renderApp(<EventsBrowser />);
+    expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
+  });
+});
