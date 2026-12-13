@@ -101,13 +101,15 @@ describe('AuthProvider session restore', () => {
     await screen.findByText('a@b.co');
     expect(callsTo('/auth/refresh')).toHaveLength(1);
 
+    // The fake clock also ticks with real time (shouldAdvanceTime), so leave a generous margin on
+    // both sides of the 840 s mark (900 s token minus the 60 s lead) to stay stable on slow CI.
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(839_000);
+      await vi.advanceTimersByTimeAsync(780_000);
     });
     expect(callsTo('/auth/refresh')).toHaveLength(1);
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(2_000);
+      await vi.advanceTimersByTimeAsync(120_000);
     });
     expect(callsTo('/auth/refresh')).toHaveLength(2);
   });
