@@ -9,6 +9,10 @@ afterEach(() => {
 });
 
 vi.mock('next/navigation', async () => {
-  const { push, pathname } = await import('./router-mock');
-  return { useRouter: () => ({ push, replace: push }), usePathname: () => pathname() };
+  const { push, pathname, search } = await import('./router-mock');
+  return {
+    useRouter: () => ({ push, replace: push }),
+    usePathname: () => pathname(),
+    useSearchParams: () => new URLSearchParams(search.current),
+  };
 });
