@@ -191,6 +191,8 @@ The backend runs on Render, the frontend on Vercel. The browser only ever talks 
 | `NEXT_PUBLIC_API_URL` | `/api`                                                                  |
 | `API_PROXY_TARGET`    | `https://tixcraft-api.onrender.com` (the Render service URL, no `/api`) |
 
+`apps/web/vercel.json` pins the framework, build command and output directory (`.next`), so those project settings in the Vercel dashboard are overridden. Leave **Output Directory** and **Install Command** empty in the dashboard: the first deploy failed with `NEXT_OUTPUT_DIR_MISSING` because the install command had been pasted into the Output Directory field.
+
 Both variables are read at build time, so redeploy Vercel after changing either. Locally neither proxy variable is needed: the default `NEXT_PUBLIC_API_URL=http://localhost:4000/api` calls the API directly.
 
 **Verified through the proxy against the live Render API (13 Dec 2026, local production build with the same two variables):** `/api/health/ready` returned `{"status":"ok","database":"up"}`; a wrong login returned 401; an admin login returned 200 with `tix_rt` set `HttpOnly; Secure; SameSite=Lax; Path=/api/auth`; refresh returned 200 and rotated the token; replaying the old token returned 401; logout returned 204; a refresh carrying a foreign `Origin` returned 403. A full in-browser run on the Vercel domain is the last check after the first deploy.

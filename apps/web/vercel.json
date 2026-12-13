@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "buildCommand": "cd ../.. && pnpm build:contracts && pnpm --filter @tixcraft/web build",
+  "outputDirectory": ".next"
+}
