@@ -39,7 +39,7 @@ export function ThemeSelector() {
           title={label}
           onClick={() => applyTheme(value)}
           className={cn(
-            'rounded-md p-1.5 text-[var(--tix-muted)] transition-colors',
+            'inline-flex size-10 items-center justify-center rounded-md text-[var(--tix-muted)] transition-colors',
             theme === value && 'bg-[var(--tix-tint)] text-[var(--tix-text)]',
           )}
         >
