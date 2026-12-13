@@ -4,6 +4,9 @@ import { Printer } from 'lucide-react';
 import type { BookingResponse } from '@tixcraft/contracts';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { useState } from 'react';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { timeUntil } from '@/lib/discovery';
 import { formatDateTime, formatInr } from '@/lib/format';
 
 interface TicketDialogProps {
@@ -14,6 +17,8 @@ interface TicketDialogProps {
 /** The booking id is the unique reference: it is what support or the venue can look up. */
 export function TicketDialog({ booking, onClose }: TicketDialogProps) {
   const { event } = booking;
+  const [now] = useState(() => new Date());
+  const cancelled = booking.status === 'CANCELLED';
   return (
     <Dialog title="Your ticket" onClose={onClose}>
       <div data-ticket-print className="space-y-5">
@@ -26,6 +31,16 @@ export function TicketDialog({ booking, onClose }: TicketDialogProps) {
             {event?.name}
           </p>
           {event && <p className="mt-1 text-sm">{formatDateTime(event.startsAt)}</p>}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <StatusBadge tone={cancelled ? 'muted' : 'success'}>
+              {cancelled ? 'Cancelled' : 'Confirmed'}
+            </StatusBadge>
+            {event && !cancelled && (
+              <span className="text-sm font-medium text-[var(--tix-primary)]">
+                {timeUntil(event.startsAt, now)}
+              </span>
+            )}
+          </div>
         </div>
 
         <dl className="grid grid-cols-2 gap-4 text-sm">
@@ -46,6 +61,10 @@ export function TicketDialog({ booking, onClose }: TicketDialogProps) {
         <div>
           <p className="text-sm text-[var(--tix-muted)]">Booking reference</p>
           <p className="font-mono text-sm font-medium break-all">{booking.id}</p>
+          <p className="mt-2 text-xs text-[var(--tix-muted)]">
+            Quote this reference if you need help with the booking. It is a reference, not a
+            scannable entry code.
+          </p>
         </div>
       </div>
 

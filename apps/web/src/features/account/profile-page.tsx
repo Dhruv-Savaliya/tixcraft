@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
+import { usePreferences } from '@/hooks/use-preferences';
 import { useRequireAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/authed-request';
 import { changePassword, updateProfile } from '@/services/auth';
@@ -12,6 +13,9 @@ const MIN_PASSWORD = 8;
 
 export function ProfilePage() {
   const { user, token, setSession } = useRequireAuth();
+  const preferences = usePreferences();
+  const interests = preferences.prefs.categories.length;
+  const saved = preferences.prefs.saved.length;
   // undefined = not edited: show the saved name, which may arrive after the session is restored.
   const [draftName, setDraftName] = useState<string>();
   const name = draftName ?? user?.name ?? '';
@@ -113,6 +117,23 @@ export function ProfilePage() {
           {saveName.isPending ? 'Saving…' : 'Save name'}
         </Button>
       </form>
+
+      <section aria-labelledby="personalisation" className="space-y-3">
+        <h2 id="personalisation" className="text-2xl font-semibold">
+          Personalisation
+        </h2>
+        <p className="text-sm text-[var(--tix-muted)]">
+          Picks, saved and recently viewed events are stored in this browser only. Nothing is sent
+          to our servers.
+        </p>
+        <p className="text-sm font-medium">
+          {interests} {interests === 1 ? 'interest' : 'interests'} · {saved} saved{' '}
+          {saved === 1 ? 'event' : 'events'}
+        </p>
+        <Button variant="secondary" onClick={preferences.reset}>
+          Reset personalisation
+        </Button>
+      </section>
 
       <form onSubmit={onSubmit} noValidate aria-label="Change password" className="space-y-4">
         <h2 className="text-2xl font-semibold">Change password</h2>
