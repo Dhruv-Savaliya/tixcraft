@@ -36,11 +36,21 @@ function setup() {
     findMany: jest.fn(),
     update: jest.fn(),
   };
+  const user = { findUnique: jest.fn().mockResolvedValue({ email: 'a@b.co', emailVerifiedAt: NOW }) };
+  const mail = { send: jest.fn().mockResolvedValue(true) };
+  const config = { get: () => 'https://app.example' };
   const tx = { event, booking, $queryRaw: jest.fn().mockResolvedValue([]) };
   const prisma = {
-    client: { event, booking, $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) },
+    client: { event, booking, user, $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) },
   };
-  return { service: new BookingsService(prisma as never, () => NOW), event, booking, tx };
+  return {
+    service: new BookingsService(prisma as never, () => NOW, mail as never, config as never),
+    event,
+    booking,
+    tx,
+    user,
+    mail,
+  };
 }
 
 describe('BookingsService.book', () => {
@@ -243,5 +253,55 @@ describe('BookingsService.cancel', () => {
   it('still allows owner cancellation for a soft-deleted event that has not started', async () => {
     const { service } = withBooking({}, { deletedAt: NOW });
     await expect(service.cancel('u1', 'b1')).resolves.toMatchObject({ status: 'CANCELLED' });
+  });
+});
+
+describe('booking emails', () => {
+  const flush = () => new Promise((r) => setImmediate(r));
+
+  it('emails a confirmation to a verified user after the booking commits', async () => {
+    const { service, event, booking, mail } = setup();
+    event.findUnique.mockResolvedValue(eventRow());
+    booking.create.mockResolvedValue(bookingRow());
+    await service.book('u1', 'e1', 2);
+    await flush();
+    expect(mail.send).toHaveBeenCalledTimes(1);
+    expect(mail.send.mock.calls[0][0]).toMatchObject({ to: 'a@b.co' });
+    expect(mail.send.mock.calls[0][0].subject).toMatch(/confirmed/i);
+  });
+
+  it('sends nothing to an unverified address', async () => {
+    const { service, event, booking, mail, user } = setup();
+    user.findUnique.mockResolvedValue({ email: 'a@b.co', emailVerifiedAt: null });
+    event.findUnique.mockResolvedValue(eventRow());
+    booking.create.mockResolvedValue(bookingRow());
+    await service.book('u1', 'e1', 2);
+    await flush();
+    expect(mail.send).not.toHaveBeenCalled();
+  });
+
+  it('a mail failure never fails or rolls back the booking', async () => {
+    const { service, event, booking, mail } = setup();
+    mail.send.mockRejectedValue(new Error('provider down'));
+    event.findUnique.mockResolvedValue(eventRow());
+    booking.create.mockResolvedValue(bookingRow());
+    await expect(service.book('u1', 'e1', 2)).resolves.toMatchObject({ id: 'b1' });
+    await flush();
+  });
+
+  it('emails a cancellation after a successful cancel, and not when the cancel is refused', async () => {
+    const { service, booking, event, mail } = setup();
+    booking.findUnique.mockResolvedValue({ ...bookingRow(), event: eventRow() });
+    booking.update.mockResolvedValue(bookingRow({ status: 'CANCELLED', cancelledAt: NOW }));
+    event.update.mockResolvedValue({});
+    await service.cancel('u1', 'b1');
+    await flush();
+    expect(mail.send.mock.calls[0][0].subject).toMatch(/cancelled/i);
+
+    mail.send.mockClear();
+    booking.findUnique.mockResolvedValue({ ...bookingRow({ status: 'CANCELLED' }), event: eventRow() });
+    await expect(service.cancel('u1', 'b1')).rejects.toMatchObject({ status: 409 });
+    await flush();
+    expect(mail.send).not.toHaveBeenCalled();
   });
 });
