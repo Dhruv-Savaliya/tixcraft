@@ -1,5 +1,6 @@
 import type { LoginResponse, UserSummary } from '@tixcraft/contracts';
 import { apiRequest } from '@/lib/api-client';
+import { authedRequest } from '@/lib/authed-request';
 
 const json = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });
 
@@ -23,3 +24,10 @@ export function refreshSession(): Promise<LoginResponse> {
 }
 
 export const logoutSession = () => apiRequest<void>('/auth/logout', { method: 'POST' });
+
+export const changePassword = (token: string, currentPassword: string, newPassword: string) =>
+  authedRequest<LoginResponse>(
+    token,
+    '/auth/change-password',
+    json({ currentPassword, newPassword }),
+  );

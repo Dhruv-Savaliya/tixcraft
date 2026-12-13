@@ -35,6 +35,7 @@ export function MainNav() {
         <>
           <NavLink href="/events">Events</NavLink>
           <NavLink href="/bookings">My bookings</NavLink>
+          <NavLink href="/profile">Account</NavLink>
           {user.role === 'ADMIN' && <NavLink href="/admin/events">Admin</NavLink>}
           <span className="hidden max-w-48 truncate px-3 text-[var(--tix-muted)] md:inline">
             {user.email}
