@@ -44,7 +44,7 @@ export function AppShell({ children }: AppShellProps) {
           <div className="order-2 w-full md:order-none md:ml-auto md:w-auto">
             <MainNav />
           </div>
-          <div className="order-1 ml-auto md:order-none">
+          <div className="order-1 ml-auto md:order-none md:ml-0">
             <ThemeSelector />
           </div>
         </div>
