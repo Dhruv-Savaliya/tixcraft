@@ -13,10 +13,10 @@ describe('Google OAuth routes (e2e, no network)', () => {
 
   it('GET /auth/google redirects to Google with PKCE/state/nonce and sets a HttpOnly state cookie', async () => {
     const res = await request(app.getHttpServer()).get('/api/auth/google').expect(302);
-    const u = new URL(res.headers.location);
+    const u = new URL(String(res.headers.location));
     expect(u.origin).toBe('https://accounts.google.com');
-    expect(u.searchParams.get('client_id')).toBe(process.env.GOOGLE_CLIENT_ID);
-    expect(u.searchParams.get('redirect_uri')).toBe(process.env.GOOGLE_CALLBACK_URL);
+    expect(u.searchParams.get('client_id')).toBe(String(process.env.GOOGLE_CLIENT_ID));
+    expect(u.searchParams.get('redirect_uri')).toBe(String(process.env.GOOGLE_CALLBACK_URL));
     expect(u.searchParams.get('response_type')).toBe('code');
     expect(u.searchParams.get('code_challenge_method')).toBe('S256');
     for (const k of ['state', 'nonce', 'code_challenge'])
@@ -49,7 +49,7 @@ describe('Google OAuth routes (e2e, no network)', () => {
     const res = await request(app.getHttpServer())
       .get('/api/auth/google/callback?error=https://evil.example')
       .expect(302);
-    expect(new URL(res.headers.location).origin).toBe('https://app.example');
+    expect(new URL(String(res.headers.location)).origin).toBe('https://app.example');
   });
 
   it('linking requires a signed-in user', async () => {

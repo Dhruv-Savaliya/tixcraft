@@ -47,7 +47,10 @@ describe('registration', () => {
     renderApp(<RegisterForm />);
     expect(screen.getByText(/at least 8 characters/i)).toBeInTheDocument();
     await user.type(screen.getByLabelText(/^password/i), 'Secret123!');
-    expect(screen.getByText(/at least 8 characters/i).closest('li')).toHaveAttribute('data-met', 'true');
+    expect(screen.getByText(/at least 8 characters/i).closest('li')).toHaveAttribute(
+      'data-met',
+      'true',
+    );
   });
 });
 
@@ -69,7 +72,10 @@ describe('login page', () => {
     renderApp(<LoginForm />);
     const link = screen.getByRole('link', { name: /continue with google/i });
     expect(link.getAttribute('href')).toMatch(/\/auth\/google$/);
-    expect(screen.getByRole('link', { name: /forgot password/i })).toHaveAttribute('href', '/forgot-password');
+    expect(screen.getByRole('link', { name: /forgot password/i })).toHaveAttribute(
+      'href',
+      '/forgot-password',
+    );
   });
 
   it.each([
@@ -101,7 +107,9 @@ describe('check your inbox', () => {
 
     await user.click(screen.getByRole('button', { name: /resend/i }));
     await waitFor(() => expect(calls()[0]).toMatch(/\/auth\/resend-verification$/));
-    expect(JSON.parse(String(vi.mocked(fetch).mock.calls[0]?.[1]?.body))).toEqual({ email: 'dhruv@example.com' });
+    expect(JSON.parse(String(vi.mocked(fetch).mock.calls[0]?.[1]?.body))).toEqual({
+      email: 'dhruv@example.com',
+    });
     expect(await screen.findByRole('button', { name: /resend in \d+s/i })).toBeDisabled();
   });
 
@@ -131,7 +139,10 @@ describe('verify email page', () => {
     const user = userEvent.setup();
     renderApp(<VerifyEmail />);
     await user.click(screen.getByRole('button', { name: /confirm email/i }));
-    expect(await screen.findByRole('link', { name: /browse events/i })).toHaveAttribute('href', '/events');
+    expect(await screen.findByRole('link', { name: /browse events/i })).toHaveAttribute(
+      'href',
+      '/events',
+    );
   });
 
   it.each([
@@ -196,14 +207,19 @@ describe('reset password', () => {
   });
 
   it('shows an expired link with a way to ask for another', async () => {
-    vi.mocked(fetch).mockResolvedValue(apiError(400, 'TOKEN_EXPIRED', 'This link has expired. Request a new one.'));
+    vi.mocked(fetch).mockResolvedValue(
+      apiError(400, 'TOKEN_EXPIRED', 'This link has expired. Request a new one.'),
+    );
     const user = userEvent.setup();
     renderApp(<ResetPasswordForm />);
     await user.type(screen.getByLabelText(/^new password/i), 'Brand-new-pass-1');
     await user.type(screen.getByLabelText(/confirm/i), 'Brand-new-pass-1');
     await user.click(screen.getByRole('button', { name: /update password/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/expired/i);
-    expect(screen.getByRole('link', { name: /request a new link/i })).toHaveAttribute('href', '/forgot-password');
+    expect(screen.getByRole('link', { name: /request a new link/i })).toHaveAttribute(
+      'href',
+      '/forgot-password',
+    );
   });
 });
 
@@ -212,7 +228,15 @@ describe('google completion page', () => {
     vi.mocked(fetch).mockResolvedValue(
       json({
         accessToken: 'tok',
-        user: { id: 'u1', email: 'g@b.co', role: 'CUSTOMER', name: null, emailVerified: true, hasPassword: false, googleLinked: true },
+        user: {
+          id: 'u1',
+          email: 'g@b.co',
+          role: 'CUSTOMER',
+          name: null,
+          emailVerified: true,
+          hasPassword: false,
+          googleLinked: true,
+        },
       }),
     );
     await act(async () => {
@@ -223,7 +247,9 @@ describe('google completion page', () => {
   });
 
   it('shows an error with a way back when the session cannot be restored', async () => {
-    vi.mocked(fetch).mockResolvedValue(apiError(401, 'UNAUTHENTICATED', 'Session expired. Please sign in again'));
+    vi.mocked(fetch).mockResolvedValue(
+      apiError(401, 'UNAUTHENTICATED', 'Session expired. Please sign in again'),
+    );
     await act(async () => {
       renderApp(<GoogleComplete />);
     });

@@ -11,7 +11,9 @@ let seeded: LoginResponse | null = null;
 /** Pre-seeds the in-memory session so tests skip the on-load /auth/refresh call. */
 export function seedSession(role: 'CUSTOMER' | 'ADMIN' | null, name: string | null = null) {
   seeded = role
-    ? { accessToken: 'tok-123', user: {
+    ? {
+        accessToken: 'tok-123',
+        user: {
           id: 'u1',
           email: 'u@example.com',
           role,

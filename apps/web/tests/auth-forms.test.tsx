@@ -56,11 +56,11 @@ describe('auth forms', () => {
     await user.type(screen.getByLabelText(/password/i), 'short');
     await user.click(screen.getByRole('button', { name: /create account/i }));
 
-    expect(await screen.findByText(/at least 8 characters/i)).toBeInTheDocument();
+    expect(await screen.findByText('Password must be at least 8 characters')).toBeInTheDocument();
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('register creates the account then redirects to /login', async () => {
+  it('register creates the account then asks the user to check their inbox', async () => {
     vi.mocked(fetch).mockResolvedValue(json({ id: 'u1', email: 'a@b.co', role: 'CUSTOMER' }, 201));
     const user = userEvent.setup();
     renderApp(<RegisterForm />);
@@ -69,7 +69,7 @@ describe('auth forms', () => {
     await user.type(screen.getByLabelText(/password/i), 'Secret123!');
     await user.click(screen.getByRole('button', { name: /create account/i }));
 
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/login?registered=1'));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/check-inbox'));
   });
 
   it('register surfaces a duplicate email error from the API', async () => {

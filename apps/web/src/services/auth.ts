@@ -37,3 +37,19 @@ export const updateProfile = (token: string, name: string) =>
     method: 'PATCH',
     body: JSON.stringify({ name }),
   });
+
+export const verifyEmail = (token: string) =>
+  apiRequest<{ verified: true }>('/auth/verify-email', json({ token }));
+
+export const resendVerification = (email: string) =>
+  apiRequest<{ message: string }>('/auth/resend-verification', json({ email }));
+
+export const forgotPassword = (email: string) =>
+  apiRequest<{ message: string }>('/auth/forgot-password', json({ email }));
+
+export const resetPassword = (token: string, newPassword: string) =>
+  apiRequest<{ message: string }>('/auth/reset-password', json({ token, newPassword }));
+
+/** Asks the API for the Google consent URL that attaches Google to the signed-in account. */
+export const startGoogleLink = (token: string) =>
+  authedRequest<{ url: string }>(token, '/auth/google/link', { method: 'POST' });

@@ -5,10 +5,14 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { AuthLayout } from './auth-layout';
 import { Field } from '@/components/ui/field';
+import { PasswordField, PasswordRules } from '@/components/ui/password-field';
 import { errorMessage } from '@/lib/authed-request';
 import { register } from '@/services/auth';
+import { AuthLayout } from './auth-layout';
+import { GoogleButton, OrDivider } from './google-button';
+
+export const PENDING_EMAIL_KEY = 'tix.pendingEmail';
 
 export function RegisterForm() {
   const router = useRouter();
@@ -18,7 +22,11 @@ export function RegisterForm() {
 
   const mutation = useMutation({
     mutationFn: () => register(email, password),
-    onSuccess: () => router.push('/login?registered=1'),
+    onSuccess: () => {
+      // Only so the next page can show a masked address and offer "resend"; cleared there.
+      window.sessionStorage.setItem(PENDING_EMAIL_KEY, email.trim().toLowerCase());
+      router.push('/check-inbox');
+    },
   });
 
   function onSubmit(event: FormEvent) {
@@ -36,33 +44,37 @@ export function RegisterForm() {
       title="Create your account"
       intro="It takes a minute. Then you can reserve seats for upcoming events."
     >
-      <form onSubmit={onSubmit} className="space-y-4" noValidate>
-        {mutation.isError && (
-          <p
-            role="alert"
-            className="rounded-lg bg-[var(--tix-error-bg)] p-3 text-sm text-[var(--tix-error)]"
-          >
-            {errorMessage(mutation.error)}
-          </p>
-        )}
-        <Field
-          label="Email"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        <Field
-          label="Password"
-          type="password"
-          autoComplete="new-password"
-          error={passwordError}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-        <Button type="submit" className="w-full" disabled={mutation.isPending}>
-          {mutation.isPending ? 'Creating…' : 'Create account'}
-        </Button>
+      <div className="space-y-4">
+        <GoogleButton label="Sign up with Google" />
+        <OrDivider />
+        <form onSubmit={onSubmit} className="space-y-4" noValidate>
+          {mutation.isError && (
+            <p
+              role="alert"
+              className="rounded-lg bg-[var(--tix-error-bg)] p-3 text-sm text-[var(--tix-error)]"
+            >
+              {errorMessage(mutation.error)}
+            </p>
+          )}
+          <Field
+            label="Email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <PasswordField
+            label="Password"
+            autoComplete="new-password"
+            error={passwordError}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <PasswordRules value={password} />
+          <Button type="submit" className="w-full" disabled={mutation.isPending}>
+            {mutation.isPending ? 'Creating…' : 'Create account'}
+          </Button>
+        </form>
         <p className="text-sm text-[var(--tix-muted)]">
           Already registered?{' '}
           <Link
@@ -72,7 +84,7 @@ export function RegisterForm() {
             Log in
           </Link>
         </p>
-      </form>
+      </div>
     </AuthLayout>
   );
 }
