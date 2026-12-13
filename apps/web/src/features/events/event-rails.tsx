@@ -44,13 +44,13 @@ export function RailCard({ event, now, saved, onOpen, onToggleSave }: RailCardPr
   return (
     <article className="flex overflow-hidden rounded-2xl border border-[var(--tix-border)] bg-[var(--tix-surface)]">
       <div className="relative w-24 shrink-0">
-        <CategoryArt category={event.category} className="h-full" />
+        <CategoryArt category={event.category} variant={event.id} className="h-full" />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-4">
         <p className="text-xs font-medium text-[var(--tix-primary)]">
           {timeUntil(event.startsAt, now)} · <span className="capitalize">{event.category}</span>
         </p>
-        <h3 className="truncate text-base leading-snug font-semibold">{event.name}</h3>
+        <h3 className="line-clamp-2 text-base leading-snug font-semibold">{event.name}</h3>
         <p className="flex items-center gap-1.5 truncate text-xs text-[var(--tix-muted)]">
           <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
           {event.venue}

@@ -60,7 +60,7 @@ export function HomeUpcoming() {
                 href="/events"
                 className="group block overflow-hidden rounded-2xl border border-[var(--tix-border)] bg-[var(--tix-surface)] transition-transform hover:-translate-y-0.5"
               >
-                <CategoryArt category={event.category} className="h-32" />
+                <CategoryArt category={event.category} variant={event.id} className="h-32" />
                 <div className="space-y-1.5 p-4">
                   <p className="text-xs font-medium text-[var(--tix-primary)]">
                     {timeUntil(event.startsAt, now)} ·{' '}

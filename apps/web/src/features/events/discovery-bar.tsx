@@ -12,10 +12,12 @@ function Chip({
   pressed,
   onClick,
   children,
+  capitalize = false,
 }: {
   pressed: boolean;
   onClick: () => void;
   children: string;
+  capitalize?: boolean;
 }) {
   return (
     <button
@@ -23,7 +25,8 @@ function Chip({
       aria-pressed={pressed}
       onClick={onClick}
       className={cn(
-        'inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium whitespace-nowrap capitalize transition-colors',
+        'inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors',
+        capitalize && 'capitalize',
         pressed
           ? 'border-[var(--tix-primary)] bg-[var(--tix-primary)] text-[var(--tix-on-primary)]'
           : 'border-[var(--tix-border)] bg-[var(--tix-surface)] hover:bg-[var(--tix-tint)]',
@@ -59,6 +62,7 @@ export function DiscoveryBar({ quick, categories, onChange }: DiscoveryBarProps)
         <div role="group" aria-label="Categories" className="flex flex-wrap gap-2">
           {categories.map((category) => (
             <Chip
+              capitalize
               key={category}
               pressed={quick.category === category}
               onClick={() =>

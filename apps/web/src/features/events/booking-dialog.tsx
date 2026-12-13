@@ -75,7 +75,7 @@ export function BookingDialog({ event, seatsKnown = true, onClose, onBooked }: B
     <Dialog title={`Book ${event.name}`} onClose={onClose}>
       <form onSubmit={onSubmit} className="space-y-5" noValidate>
         <div className="overflow-hidden rounded-xl border border-[var(--tix-border)]">
-          <CategoryArt category={event.category} className="h-14" />
+          <CategoryArt category={event.category} variant={event.id} className="h-14" />
           <div className="space-y-1.5 p-4">
             <p className="text-lg leading-snug font-semibold">{event.name}</p>
             <p className="flex items-center gap-2 text-sm text-[var(--tix-muted)]">

@@ -27,7 +27,11 @@ export function EventCard({ event, onBook, saved = false, onToggleSave }: EventC
   return (
     <article className="tix-ticket flex flex-col [--tix-tear:calc(100%-5rem)]">
       <div className="relative">
-        <CategoryArt category={event.category} className="h-28 rounded-t-[1.2rem]" />
+        <CategoryArt
+          category={event.category}
+          variant={event.id}
+          className="h-28 rounded-t-[1.2rem]"
+        />
         <p className="absolute bottom-3 left-4 text-sm font-semibold tracking-wide text-white capitalize drop-shadow">
           {event.category}
         </p>
