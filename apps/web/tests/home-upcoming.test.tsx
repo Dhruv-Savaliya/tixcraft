@@ -31,14 +31,20 @@ describe('HomeUpcoming', () => {
     );
   });
 
-  it('shows nothing and calls no protected API for a visitor', () => {
+  it('shows real public events to a visitor without calling the protected API', async () => {
     seedSession(null);
-    vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 401 }));
-    const { container } = renderApp(<HomeUpcoming />);
-    expect(container).toBeEmptyDOMElement();
-    expect(
-      vi.mocked(fetch).mock.calls.filter((c) => String(c[0]).includes('/events')),
-    ).toHaveLength(0);
+    vi.mocked(fetch).mockImplementation(async (input) =>
+      String(input).includes('/auth/refresh')
+        ? new Response(null, { status: 401 })
+        : json([sampleEvent({ name: 'Public Gig' })]),
+    );
+    renderApp(<HomeUpcoming />);
+    expect(await screen.findByText('Public Gig')).toBeInTheDocument();
+    const urls = vi.mocked(fetch).mock.calls.map((c) => String(c[0]));
+    expect(urls.some((u) => u.includes('/public/events'))).toBe(true);
+    expect(urls.some((u) => /\/events(\?|\/search)/.test(u) && !u.includes('/public/'))).toBe(
+      false,
+    );
   });
 
   it('states nothing when there are no upcoming events instead of inventing any', async () => {

@@ -388,7 +388,7 @@ export function EventsBrowser() {
               event={event}
               onBook={openEvent}
               saved={savedIds.has(event.id)}
-              onToggleSave={preferences.toggleSaved}
+              onToggleSave={guest ? undefined : preferences.toggleSaved}
             />
           ))}
         </div>

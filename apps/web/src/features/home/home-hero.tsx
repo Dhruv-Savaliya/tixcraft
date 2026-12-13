@@ -2,54 +2,50 @@
 
 import Link from 'next/link';
 import { TicketPreview } from '@/components/ticket-preview';
-import { useAuth } from '@/lib/auth';
+import { useUpcomingPreview } from '@/hooks/use-upcoming-preview';
+import { TiltTicket } from './tilt-ticket';
 
 const primary =
-  'inline-flex min-h-11 items-center rounded-lg bg-[var(--tix-primary)] px-5 py-2 text-sm font-medium text-[var(--tix-on-primary)] transition-colors hover:bg-[var(--tix-primary-hover)]';
-const secondary =
-  'inline-flex min-h-11 items-center rounded-lg border border-[var(--tix-border)] bg-[var(--tix-surface)] px-5 py-2 text-sm font-medium transition-colors hover:bg-[var(--tix-tint)]';
+  'inline-flex min-h-12 items-center rounded-lg bg-[var(--tix-primary)] px-6 text-base font-semibold text-[var(--tix-on-primary)] transition-colors hover:bg-[var(--tix-primary-hover)]';
+const ghost =
+  'inline-flex min-h-12 items-center rounded-lg border border-white/30 px-6 text-base font-semibold text-white transition-colors hover:bg-white/10';
 
+/** Dark stage: the event is the visual. No photo asset yet, so one violet spotlight only. */
 export function HomeHero() {
-  const { user, ready } = useAuth();
+  const { data } = useUpcomingPreview();
+  const next = data?.items[0];
 
   return (
     <section
       aria-label="Welcome"
-      className="grid items-center gap-10 py-4 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16 lg:py-10"
+      className="relative overflow-hidden rounded-3xl bg-[#0e0b1a] px-6 py-12 text-white sm:px-12 sm:py-16 lg:py-20"
+      style={{
+        backgroundImage:
+          'radial-gradient(60% 70% at 78% 40%, rgba(139,92,246,0.32), transparent 70%)',
+      }}
     >
-      <div className="space-y-6">
-        <h1 className="text-5xl leading-[1.05] font-semibold sm:text-6xl">
-          Find an event. Reserve your seats.
-        </h1>
-        <p className="max-w-prose text-lg text-[var(--tix-muted)]">
-          Browse what is on, pick how many tickets you need, and cancel any time before the event
-          starts. Seats go back on sale the moment you cancel.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          {user ? (
-            <>
-              <Link href="/events" className={primary}>
-                Browse events
-              </Link>
-              <Link href="/bookings" className={secondary}>
-                My bookings
-              </Link>
-            </>
-          ) : (
-            ready && (
-              <>
-                <Link href="/register" className={primary}>
-                  Create account
-                </Link>
-                <Link href="/login" className={secondary}>
-                  Log in
-                </Link>
-              </>
-            )
-          )}
+      <div className="grid items-center gap-12 lg:grid-cols-[1.15fr_0.85fr]">
+        <div className="space-y-7">
+          <h1 className="text-5xl leading-[1.02] font-semibold tracking-tight sm:text-6xl lg:text-7xl">
+            Find something worth showing up for.
+          </h1>
+          <p className="max-w-prose text-lg text-white/75">
+            Real events, clear INR prices, and seats that are checked the moment you book. Cancel
+            any time before the event starts.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/events" className={primary}>
+              Explore events
+            </Link>
+            <a href="#how-heading" className={ghost}>
+              How Tixcraft works
+            </a>
+          </div>
+        </div>
+        <div className="min-h-[22rem]">
+          {next ? <TiltTicket event={next} /> : <TicketPreview />}
         </div>
       </div>
-      <TicketPreview />
     </section>
   );
 }

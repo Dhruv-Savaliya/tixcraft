@@ -1,30 +1,35 @@
 import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HomeHero } from '@/features/home/home-hero';
-import { renderApp, seedSession } from './helpers';
+import { json, renderApp, sampleEvent, seedSession } from './helpers';
 
 describe('HomeHero', () => {
-  it('invites visitors to create an account or log in', () => {
+  beforeEach(() =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json([])),
+    ),
+  );
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('leads visitors to events with the new headline and a how-it-works anchor', () => {
     seedSession(null);
     renderApp(<HomeHero />);
-
     expect(
-      screen.getByRole('heading', { level: 1, name: /find an event.*reserve your seats/i }),
+      screen.getByRole('heading', { level: 1, name: /find something worth showing up for/i }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Create account' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Explore events' })).toHaveAttribute('href', '/events');
+    expect(screen.getByRole('link', { name: /how tixcraft works/i })).toHaveAttribute(
       'href',
-      '/register',
+      '#how-heading',
     );
-    expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
-    expect(screen.queryByRole('link', { name: 'Browse events' })).not.toBeInTheDocument();
   });
 
-  it('sends signed-in customers straight to events and bookings', () => {
+  it('shows a real next event on the ticket when events exist, with no sample label', async () => {
     seedSession('CUSTOMER');
+    vi.mocked(fetch).mockResolvedValue(json([sampleEvent({ name: 'Real Gig' })]));
     renderApp(<HomeHero />);
-
-    expect(screen.getByRole('link', { name: 'Browse events' })).toHaveAttribute('href', '/events');
-    expect(screen.getByRole('link', { name: 'My bookings' })).toHaveAttribute('href', '/bookings');
-    expect(screen.queryByRole('link', { name: 'Create account' })).not.toBeInTheDocument();
+    expect(await screen.findByText('Real Gig')).toBeInTheDocument();
+    expect(screen.queryByText(/sample ticket/i)).not.toBeInTheDocument();
   });
 });

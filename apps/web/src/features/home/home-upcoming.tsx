@@ -1,29 +1,21 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 import { CalendarClock, MapPin } from 'lucide-react';
 import { CategoryArt } from '@/components/category-art';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useAuth } from '@/lib/auth';
+import { useUpcomingPreview } from '@/hooks/use-upcoming-preview';
 import { timeUntil } from '@/lib/discovery';
 import { formatDateTime, formatInr } from '@/lib/format';
-import { listEvents } from '@/services/events';
 
 const SHOWN = 3;
 
 /** Real upcoming events for signed-in customers. Visitors see nothing: the events API is protected. */
 export function HomeUpcoming() {
-  const { token } = useAuth();
   const [now] = useState(() => new Date());
-  const query = useQuery({
-    queryKey: ['home-upcoming'],
-    queryFn: () => listEvents(token ?? ''),
-    enabled: Boolean(token),
-  });
+  const query = useUpcomingPreview();
 
-  if (!token) return null;
   const events = query.data?.items.slice(0, SHOWN);
 
   return (
