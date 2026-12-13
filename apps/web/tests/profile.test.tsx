@@ -199,3 +199,24 @@ describe('Account link in the main navigation', () => {
     expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/profile');
   });
 });
+
+describe('ProfilePage personalisation', () => {
+  beforeEach(() => {
+    seedSession('CUSTOMER');
+    vi.stubGlobal('fetch', vi.fn());
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('shows how many saved events and interests are kept and clears them on request', async () => {
+    window.localStorage.setItem(
+      'tixcraft:prefs:u1',
+      JSON.stringify({ categories: ['music'], saved: [], recent: [] }),
+    );
+    const user = userEvent.setup();
+    renderApp(<ProfilePage />);
+    expect(screen.getByText(/1 interest/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /reset personalisation/i }));
+    expect(window.localStorage.getItem('tixcraft:prefs:u1')).toBeNull();
+    expect(await screen.findByText(/0 interests/i)).toBeInTheDocument();
+  });
+});

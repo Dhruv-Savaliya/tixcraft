@@ -65,3 +65,26 @@ describe('Ticket access from My bookings', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
+
+describe('TicketDialog trust details', () => {
+  it('shows the booking status and a countdown to the real start time', () => {
+    render(<TicketDialog booking={booking} onClose={() => {}} />);
+    const dialog = screen.getByRole('dialog', { name: /ticket/i });
+    expect(within(dialog).getByText('Confirmed')).toBeInTheDocument();
+    expect(within(dialog).getByText(/starts in/i)).toBeInTheDocument();
+  });
+
+  it('shows a cancelled booking as cancelled and without a countdown', () => {
+    const cancelled = sampleBooking({ status: 'CANCELLED' }) as BookingResponse;
+    render(<TicketDialog booking={cancelled} onClose={() => {}} />);
+    const dialog = screen.getByRole('dialog', { name: /ticket/i });
+    expect(within(dialog).getByText('Cancelled')).toBeInTheDocument();
+    expect(within(dialog).queryByText(/starts in/i)).not.toBeInTheDocument();
+  });
+
+  it('is honest that the reference is not a scannable admission code', () => {
+    const { container } = render(<TicketDialog booking={booking} onClose={() => {}} />);
+    expect(screen.getByText(/not a scannable entry code/i)).toBeInTheDocument();
+    expect(container.querySelector('canvas, svg[data-qr]')).toBeNull();
+  });
+});
