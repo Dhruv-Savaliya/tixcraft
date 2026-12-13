@@ -25,9 +25,10 @@ export const MAX_SAVED = 30;
 const keyFor = (userId: string) => `tixcraft:prefs:${userId}`;
 const empty = (): Preferences => ({ categories: [], saved: [], recent: [] });
 
-export function readPreferences(userId: string): Preferences {
+export const preferencesKey = keyFor;
+
+export function parsePreferences(raw: string | null): Preferences {
   try {
-    const raw = window.localStorage.getItem(keyFor(userId));
     if (!raw) return empty();
     const parsed = JSON.parse(raw) as Partial<Preferences>;
     return {
@@ -35,6 +36,14 @@ export function readPreferences(userId: string): Preferences {
       saved: Array.isArray(parsed.saved) ? parsed.saved : [],
       recent: Array.isArray(parsed.recent) ? parsed.recent : [],
     };
+  } catch {
+    return empty();
+  }
+}
+
+export function readPreferences(userId: string): Preferences {
+  try {
+    return parsePreferences(window.localStorage.getItem(keyFor(userId)));
   } catch {
     return empty();
   }

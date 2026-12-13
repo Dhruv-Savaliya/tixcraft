@@ -2,17 +2,22 @@ import { useState } from 'react';
 import { CalendarClock, MapPin } from 'lucide-react';
 import type { EventResponse } from '@tixcraft/contracts';
 import { Button } from '@/components/ui/button';
+import { CategoryArt } from '@/components/category-art';
 import { formatDateTime, formatInr } from '@/lib/format';
+import { timeUntil } from '@/lib/discovery';
+import { SaveButton } from './save-button';
 
 interface EventCardProps {
   event: EventResponse;
   onBook: (event: EventResponse) => void;
+  saved?: boolean;
+  onToggleSave?: (event: EventResponse) => void;
 }
 
 /** Below this many seats the count gets the "running low" colour. */
 const LOW_SEATS = 5;
 
-export function EventCard({ event, onBook }: EventCardProps) {
+export function EventCard({ event, onBook, saved = false, onToggleSave }: EventCardProps) {
   const [now] = useState(() => Date.now());
   const started = new Date(event.startsAt).getTime() <= now;
   const soldOut = event.seatsAvailable <= 0;
@@ -21,10 +26,25 @@ export function EventCard({ event, onBook }: EventCardProps) {
 
   return (
     <article className="tix-ticket flex flex-col [--tix-tear:calc(100%-5rem)]">
+      <div className="relative">
+        <CategoryArt category={event.category} className="h-28 rounded-t-[1.2rem]" />
+        <p className="absolute bottom-3 left-4 text-sm font-semibold tracking-wide text-white capitalize drop-shadow">
+          {event.category}
+        </p>
+        {onToggleSave && (
+          <SaveButton
+            name={event.name}
+            saved={saved}
+            onToggle={() => onToggleSave(event)}
+            className="absolute top-2 right-2"
+          />
+        )}
+      </div>
+
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex items-start justify-between gap-3">
-          <p className="rounded-full bg-[var(--tix-tint)] px-2.5 py-0.5 text-xs font-medium text-[var(--tix-primary)] capitalize">
-            {event.category}
+          <p className="text-xs font-medium text-[var(--tix-primary)]">
+            {timeUntil(event.startsAt, new Date(now))}
           </p>
           <p className="text-xs text-[var(--tix-muted)]">{event.eventCode}</p>
         </div>

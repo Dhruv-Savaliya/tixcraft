@@ -4,6 +4,8 @@ import { afterEach, vi } from 'vitest';
 
 afterEach(() => {
   cleanup();
+  // Personalisation lives in localStorage; never let one test's choices leak into the next.
+  window.localStorage.clear();
 });
 
 vi.mock('next/navigation', async () => {

@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import Link from 'next/link';
+import { useMemo, useState, type FormEvent } from 'react';
 import type { BookingResponse, EventResponse } from '@tixcraft/contracts';
 import { Button } from '@/components/ui/button';
 import { ErrorNotice } from '@/components/ui/error-notice';
@@ -15,7 +16,12 @@ import { Dialog } from '@/components/ui/dialog';
 import { usePagedQuery } from '@/hooks/use-paged-query';
 import { listEvents, type EventFilters } from '@/services/events';
 import { BookingDialog } from './booking-dialog';
+import { usePreferences } from '@/hooks/use-preferences';
+import { recommendFor, uniqueCategories, weekendWindow } from '@/lib/discovery';
+import { DiscoveryBar, NO_QUICK, type QuickState } from './discovery-bar';
 import { EventCard } from './event-card';
+import { Rail, RailCard, type RailEvent } from './event-rails';
+import { InterestsPanel } from './interests-panel';
 
 const EMPTY_FORM = {
   name: '',
@@ -67,21 +73,88 @@ function ExtraFilters({ form, set }: { form: FormState; set: SetField }) {
   );
 }
 
+function quickToFilters(quick: QuickState, range: { from: string; to: string } | null) {
+  const filters: EventFilters = {};
+  if (quick.weekend && range) {
+    filters.dateFrom = range.from;
+    filters.dateTo = range.to;
+  }
+  if (quick.free) filters.maxPriceMinor = 0;
+  if (quick.category) filters.category = quick.category;
+  return filters;
+}
+
+interface OpenBooking {
+  event: EventResponse;
+  /** False for shortlist entries whose seat count was not freshly loaded. */
+  seatsKnown: boolean;
+}
+
 export function EventsBrowser() {
   const { token } = useRequireAuth();
   const [form, setForm] = useState(EMPTY_FORM);
-  const [applied, setApplied] = useState<EventFilters>({});
-  const [booking, setBooking] = useState<EventResponse | null>(null);
+  const [formApplied, setApplied] = useState<EventFilters>({});
+  const [quick, setQuick] = useState<QuickState>(NO_QUICK);
+  const [range, setRange] = useState<{ from: string; to: string } | null>(null);
+  const [now] = useState(() => new Date());
+  const [seen, setSeen] = useState<string[]>([]);
+  const preferences = usePreferences();
+  const [booking, setBooking] = useState<OpenBooking | null>(null);
   const [confirmation, setConfirmation] = useState<string | null>(null);
+  const [confirmedId, setConfirmedId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const mobile = useMediaQuery('(max-width: 639px)');
-  const activeFilters = Object.keys(applied).length;
+  const applied = useMemo(
+    () => ({ ...formApplied, ...quickToFilters(quick, range) }),
+    [formApplied, quick, range],
+  );
+  const activeFilters = Object.keys(formApplied).length;
+  const defaultView = Object.keys(applied).length === 0;
 
   const query = usePagedQuery({
     queryKey: ['events', applied],
     fetchPage: (cursor) => listEvents(token ?? '', applied, cursor),
     enabled: Boolean(token),
   });
+
+  // Remember every category seen so the chips do not vanish while a category filter is active.
+  const current = uniqueCategories(query.items ?? []);
+  if (current.some((category) => !seen.includes(category))) {
+    setSeen([...new Set([...seen, ...current])].sort());
+  }
+
+  function onQuickChange(next: QuickState) {
+    if (next.weekend && !quick.weekend) {
+      const window = weekendWindow(new Date());
+      setRange({ from: window.from.toISOString(), to: window.to.toISOString() });
+    }
+    setQuick(next);
+  }
+
+  const items = query.items ?? [];
+  const isUpcoming = (e: { startsAt: string }) => new Date(e.startsAt).getTime() > now.getTime();
+  const picks = recommendFor(items, preferences.prefs.categories, now);
+  const savedIds = new Set(preferences.prefs.saved.map((e) => e.id));
+  const saved = preferences.prefs.saved.filter(isUpcoming);
+  const recent = preferences.prefs.recent.filter(isUpcoming);
+  const hasPersonalData =
+    preferences.prefs.categories.length +
+      preferences.prefs.saved.length +
+      preferences.prefs.recent.length >
+    0;
+
+  function openEvent(event: RailEvent) {
+    const fresh = items.find((e) => e.id === event.id);
+    preferences.recordViewed(event);
+    if (fresh) {
+      setBooking({ event: fresh, seatsKnown: true });
+    } else {
+      setBooking({
+        event: { ...event, seatsAvailable: event.seatsAvailable ?? 0 },
+        seatsKnown: event.seatsAvailable !== undefined,
+      });
+    }
+  }
 
   const set = (key: keyof typeof EMPTY_FORM) => (e: { target: { value: string } }) =>
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
@@ -94,6 +167,7 @@ export function EventsBrowser() {
   function onClear() {
     setForm(EMPTY_FORM);
     setApplied({});
+    setQuick(NO_QUICK);
   }
 
   function onBooked(result: BookingResponse) {
@@ -101,14 +175,20 @@ export function EventsBrowser() {
     setConfirmation(
       `Booking confirmed: ${result.ticketCount} ticket${result.ticketCount === 1 ? '' : 's'} for ${formatInr(result.totalPriceMinor)}.`,
     );
+    setConfirmedId(result.id);
   }
 
   return (
     <div className="space-y-6">
       <header className="space-y-1">
         <h1 className="text-4xl font-semibold">Upcoming events</h1>
-        <p className="text-[var(--tix-muted)]">Times are shown in IST. Prices are per ticket.</p>
+        <p className="text-[var(--tix-muted)]">
+          Times are shown in IST. Prices are per ticket. Card artwork is illustrative per category,
+          not photography of the event.
+        </p>
       </header>
+
+      <DiscoveryBar quick={quick} categories={seen} onChange={onQuickChange} />
 
       <form
         onSubmit={onSearch}
@@ -179,7 +259,12 @@ export function EventsBrowser() {
           role="status"
           className="rounded-lg bg-[var(--tix-tint)] p-3 text-sm font-medium text-[var(--tix-success)]"
         >
-          {confirmation}
+          {confirmation}{' '}
+          {confirmedId && (
+            <Link href="/bookings" className="underline underline-offset-2">
+              View your ticket
+            </Link>
+          )}
         </p>
       )}
 
@@ -209,17 +294,86 @@ export function EventsBrowser() {
           </p>
         </div>
       )}
+      {defaultView && picks.length > 0 && (
+        <Rail
+          id="rail-picks"
+          title="Picked for you"
+          hint="Upcoming events in the categories you chose below."
+        >
+          {picks.slice(0, 3).map((event) => (
+            <RailCard
+              key={event.id}
+              event={event}
+              now={now}
+              saved={savedIds.has(event.id)}
+              onOpen={openEvent}
+              onToggleSave={preferences.toggleSaved}
+            />
+          ))}
+        </Rail>
+      )}
+      {defaultView && saved.length > 0 && (
+        <Rail id="rail-saved" title="Saved events" hint="Seats are checked again when you book.">
+          {saved.map((event) => (
+            <RailCard
+              key={event.id}
+              event={items.find((e) => e.id === event.id) ?? event}
+              now={now}
+              saved
+              onOpen={openEvent}
+              onToggleSave={preferences.toggleSaved}
+            />
+          ))}
+        </Rail>
+      )}
+      {defaultView && recent.length > 0 && (
+        <Rail id="rail-recent" title="Recently viewed">
+          {recent.slice(0, 3).map((event) => (
+            <RailCard
+              key={event.id}
+              event={items.find((e) => e.id === event.id) ?? event}
+              now={now}
+              saved={savedIds.has(event.id)}
+              onOpen={openEvent}
+              onToggleSave={preferences.toggleSaved}
+            />
+          ))}
+        </Rail>
+      )}
+      <InterestsPanel
+        categories={seen}
+        chosen={preferences.prefs.categories}
+        hasAnything={hasPersonalData}
+        onChange={preferences.setCategories}
+        onReset={preferences.reset}
+      />
+      {query.items && query.items.length > 0 && (
+        <h2 className="text-2xl font-semibold">
+          {defaultView ? 'All upcoming events' : 'Matching events'}
+        </h2>
+      )}
       {query.items && query.items.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {query.items.map((event) => (
-            <EventCard key={event.id} event={event} onBook={setBooking} />
+            <EventCard
+              key={event.id}
+              event={event}
+              onBook={openEvent}
+              saved={savedIds.has(event.id)}
+              onToggleSave={preferences.toggleSaved}
+            />
           ))}
         </div>
       )}
       <LoadMore hasMore={query.hasMore} loading={query.loadingMore} onClick={query.loadMore} />
 
       {booking && (
-        <BookingDialog event={booking} onClose={() => setBooking(null)} onBooked={onBooked} />
+        <BookingDialog
+          event={booking.event}
+          seatsKnown={booking.seatsKnown}
+          onClose={() => setBooking(null)}
+          onBooked={onBooked}
+        />
       )}
     </div>
   );

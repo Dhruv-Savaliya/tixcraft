@@ -120,7 +120,7 @@ describe('EventsBrowser discovery', () => {
       ticketPriceMinor: 0,
     });
     renderApp(<EventsBrowser />);
-    const heading = await screen.findByRole('heading', { name: /^saved/i });
+    const heading = await screen.findByRole('heading', { name: /^saved events/i });
     expect(within(heading.closest('section') as HTMLElement).getByText('Saved Gig')).toBeVisible();
   });
 
