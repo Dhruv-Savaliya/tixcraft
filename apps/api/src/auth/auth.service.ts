@@ -43,6 +43,41 @@ export class AuthService {
     }
     return this.sessions.start(toSummary(user));
   }
+
+  /**
+   * Verifies the current password, stores the new hash and revokes every refresh token in one
+   * transaction (other devices are signed out), then starts a fresh session for this device.
+   */
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<Session> {
+    const user = await this.prisma.client.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new AppException(401, 'UNAUTHENTICATED', 'Session expired. Please sign in again');
+    }
+    if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
+      // 400, not 401: the frontend treats 401 as "session expired" and would sign the user out.
+      throw new AppException(400, 'VALIDATION_ERROR', 'Current password is incorrect');
+    }
+    if (currentPassword === newPassword) {
+      throw new AppException(
+        400,
+        'VALIDATION_ERROR',
+        'New password must be different from the current one',
+      );
+    }
+    const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+    await this.prisma.client.$transaction([
+      this.prisma.client.user.update({ where: { id: userId }, data: { passwordHash } }),
+      this.prisma.client.refreshToken.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      }),
+    ]);
+    return this.sessions.start(toSummary(user));
+  }
 }
 
 export function normalizeEmail(email: string): string {

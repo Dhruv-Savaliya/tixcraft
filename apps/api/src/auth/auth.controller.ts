@@ -4,8 +4,11 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 import type { LoginResponse, UserSummary } from '@tixcraft/contracts';
 import type { Request, Response } from 'express';
 import { AppException } from '../common/errors/app.exception';
-import { LoginDto, RegisterDto } from './auth.dto';
+import type { AuthenticatedUser } from './auth.types';
+import { ChangePasswordDto, LoginDto, RegisterDto } from './auth.dto';
 import { AuthService } from './auth.service';
+import { CurrentUser } from './current-user.decorator';
+import { JwtAuthGuard } from './jwt-auth.guard';
 import { OriginGuard } from './origin.guard';
 import { clearRefreshCookie, readRefreshCookie, setRefreshCookie } from './refresh-cookie';
 import { SessionService, type Session } from './session.service';
@@ -31,6 +34,18 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<LoginResponse> {
     return this.respond(res, await this.auth.login(dto.email, dto.password));
+  }
+
+  @Post('change-password')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  async changePassword(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: ChangePasswordDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<LoginResponse> {
+    const session = await this.auth.changePassword(user.id, dto.currentPassword, dto.newPassword);
+    return this.respond(res, session);
   }
 
   @Post('refresh')

@@ -81,4 +81,27 @@ describe('Auth sessions against real PostgreSQL (integration)', () => {
     await http().post('/api/auth/logout').set('Cookie', first).expect(204);
     await http().post('/api/auth/refresh').set('Cookie', first).expect(401);
   });
+
+  it('changing the password signs other devices out and the new password works', async () => {
+    const login = await freshLogin();
+    const otherDevice = cookieOf(login);
+    const token = login.body.accessToken as string;
+
+    const changed = await http()
+      .post('/api/auth/change-password')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ currentPassword: 'Secret123!', newPassword: 'Brand-new-pass-1' })
+      .expect(200);
+
+    await http().post('/api/auth/refresh').set('Cookie', otherDevice).expect(401);
+    await http().post('/api/auth/refresh').set('Cookie', cookieOf(changed)).expect(200);
+    await http()
+      .post('/api/auth/login')
+      .send({ email: 's@example.com', password: 'Secret123!' })
+      .expect(401);
+    await http()
+      .post('/api/auth/login')
+      .send({ email: 's@example.com', password: 'Brand-new-pass-1' })
+      .expect(200);
+  });
 });
