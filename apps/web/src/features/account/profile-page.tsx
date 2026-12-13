@@ -6,12 +6,14 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { useRequireAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/authed-request';
-import { changePassword } from '@/services/auth';
+import { changePassword, updateProfile } from '@/services/auth';
 
 const MIN_PASSWORD = 8;
 
 export function ProfilePage() {
   const { user, token, setSession } = useRequireAuth();
+  const [name, setName] = useState(user?.name ?? '');
+  const [nameSaved, setNameSaved] = useState(false);
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -29,6 +31,21 @@ export function ProfilePage() {
       setDone(true);
     },
   });
+
+  const saveName = useMutation({
+    mutationFn: () => updateProfile(token ?? '', name),
+    onSuccess: (updated) => {
+      if (token) setSession({ accessToken: token, user: updated });
+      setName(updated.name ?? '');
+      setNameSaved(true);
+    },
+  });
+
+  function onSaveName(event: FormEvent) {
+    event.preventDefault();
+    setNameSaved(false);
+    saveName.mutate();
+  }
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -64,6 +81,36 @@ export function ProfilePage() {
           <dd className="font-medium">{user.role === 'ADMIN' ? 'Administrator' : 'Customer'}</dd>
         </div>
       </dl>
+
+      <form onSubmit={onSaveName} noValidate aria-label="Name settings" className="space-y-4">
+        <h2 className="text-2xl font-semibold">Display name</h2>
+        {saveName.isError && (
+          <p
+            role="alert"
+            className="rounded-lg bg-[var(--tix-error-bg)] p-3 text-sm text-[var(--tix-error)]"
+          >
+            {errorMessage(saveName.error)}
+          </p>
+        )}
+        {nameSaved && (
+          <p
+            role="status"
+            className="rounded-lg bg-[var(--tix-tint)] p-3 text-sm font-medium text-[var(--tix-success)]"
+          >
+            Name saved.
+          </p>
+        )}
+        <Field
+          label="Display name"
+          autoComplete="name"
+          maxLength={80}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <Button type="submit" disabled={saveName.isPending}>
+          {saveName.isPending ? 'Saving…' : 'Save name'}
+        </Button>
+      </form>
 
       <form onSubmit={onSubmit} noValidate aria-label="Change password" className="space-y-4">
         <h2 className="text-2xl font-semibold">Change password</h2>

@@ -31,3 +31,9 @@ export const changePassword = (token: string, currentPassword: string, newPasswo
     '/auth/change-password',
     json({ currentPassword, newPassword }),
   );
+
+export const updateProfile = (token: string, name: string) =>
+  authedRequest<UserSummary>(token, '/auth/me', {
+    method: 'PATCH',
+    body: JSON.stringify({ name }),
+  });
