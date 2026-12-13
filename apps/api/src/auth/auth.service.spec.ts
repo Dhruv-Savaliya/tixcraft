@@ -37,7 +37,7 @@ describe('AuthService.register', () => {
 
     const result = await service.register('  Alice@Example.COM ', 'Secret123!');
 
-    expect(result).toEqual({ id: 'u1', email: 'alice@example.com', role: 'CUSTOMER' });
+    expect(result).toEqual({ id: 'u1', email: 'alice@example.com', role: 'CUSTOMER', name: null });
     const data = user.create.mock.calls[0][0].data;
     expect(data.role).toBe('CUSTOMER');
     expect(data.passwordHash).not.toBe('Secret123!');
@@ -74,7 +74,7 @@ describe('AuthService.login', () => {
 
     const result = await service.login('A@B.co', 'Secret123!');
 
-    expect(result.user).toEqual({ id: 'u1', email: 'a@b.co', role: 'ADMIN' });
+    expect(result.user).toEqual({ id: 'u1', email: 'a@b.co', role: 'ADMIN', name: null });
     const payload = await jwt.verifyAsync<{ sub: string; role: string }>(result.accessToken);
     expect(payload).toMatchObject({ sub: 'u1', role: 'ADMIN' });
   });
@@ -128,7 +128,7 @@ describe('AuthService.changePassword', () => {
       where: { userId: 'u1', revokedAt: null },
       data: { revokedAt: expect.any(Date) },
     });
-    expect(session.user).toEqual({ id: 'u1', email: 'a@b.co', role: 'CUSTOMER' });
+    expect(session.user).toEqual({ id: 'u1', email: 'a@b.co', role: 'CUSTOMER', name: null });
     expect(typeof session.refreshToken).toBe('string');
   });
 
@@ -153,5 +153,28 @@ describe('AuthService.changePassword', () => {
       response: { code: 'VALIDATION_ERROR' },
     });
     expect(user.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('AuthService.updateProfile', () => {
+  const row = { id: 'u1', email: 'a@b.co', role: 'CUSTOMER' };
+
+  it('trims the name, stores it and returns the updated summary', async () => {
+    const { service, user } = setup();
+    user.update.mockResolvedValue({ ...row, name: 'Asha Patel' });
+
+    const result = await service.updateProfile('u1', '  Asha Patel  ');
+
+    expect(user.update).toHaveBeenCalledWith({ where: { id: 'u1' }, data: { name: 'Asha Patel' } });
+    expect(result).toEqual({ ...row, name: 'Asha Patel' });
+  });
+
+  it('stores null when the name is cleared or only whitespace', async () => {
+    const { service, user } = setup();
+    user.update.mockResolvedValue({ ...row, name: null });
+
+    await service.updateProfile('u1', '   ');
+
+    expect(user.update).toHaveBeenCalledWith({ where: { id: 'u1' }, data: { name: null } });
   });
 });
