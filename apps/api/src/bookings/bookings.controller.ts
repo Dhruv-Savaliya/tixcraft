@@ -16,8 +16,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import type { Response } from 'express';
-import { PageQueryDto } from '../common/pagination/page-query.dto';
-import { BookTicketsDto } from './bookings.dto';
+import { BookTicketsDto, ListBookingsQueryDto } from './bookings.dto';
 import { BookingsService } from './bookings.service';
 
 @ApiTags('bookings')
@@ -39,7 +38,7 @@ export class BookingsController {
   @Get('bookings/me')
   async listMine(
     @CurrentUser() user: AuthenticatedUser,
-    @Query() query: PageQueryDto,
+    @Query() query: ListBookingsQueryDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<BookingResponse[]> {
     const page = await this.bookings.listMine(user.id, query);

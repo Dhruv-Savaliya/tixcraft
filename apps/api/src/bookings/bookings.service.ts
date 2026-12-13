@@ -6,6 +6,10 @@ import { DEFAULT_LIMIT, decodeCursor, toPage, type Page } from '../common/pagina
 import { PrismaService } from '../database/prisma.service';
 import type { PageParams } from '../events/events.service';
 
+export interface BookingListParams extends PageParams {
+  status?: 'CONFIRMED' | 'CANCELLED';
+}
+
 interface BookingRow {
   id: string;
   userId: string;
@@ -90,9 +94,12 @@ export class BookingsService {
   }
 
   /** Newest first. Keyset over (bookedAt, id) descending; the user comes only from the verified JWT. */
-  async listMine(userId: string, page: PageParams): Promise<Page<BookingResponse>> {
+  async listMine(userId: string, page: BookingListParams): Promise<Page<BookingResponse>> {
     const limit = page.limit ?? DEFAULT_LIMIT;
     const clauses: object[] = [{ userId }];
+    if (page.status) {
+      clauses.push({ status: page.status });
+    }
     if (page.cursor) {
       const after = decodeCursor(page.cursor);
       const bookedAt = new Date(after.at);

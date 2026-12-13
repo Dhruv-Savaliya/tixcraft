@@ -1,4 +1,11 @@
-import { IsInt, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { PageQueryDto } from '../common/pagination/page-query.dto';
+
+export class ListBookingsQueryDto extends PageQueryDto {
+  @IsOptional()
+  @IsIn(['CONFIRMED', 'CANCELLED'])
+  status?: 'CONFIRMED' | 'CANCELLED';
+}
 
 export class BookTicketsDto {
   @IsInt()
