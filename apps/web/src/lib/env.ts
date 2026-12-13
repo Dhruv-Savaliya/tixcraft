@@ -9,8 +9,13 @@ const publicEnvSchema = z.object({
     .optional()
     .transform((value) => (value && value.length > 0 ? value : DEFAULT_API_URL))
     .refine(
-      (value) => value.startsWith('http://') || value.startsWith('https://'),
-      'NEXT_PUBLIC_API_URL must start with http:// or https://',
+      // An absolute http(s) URL, or a same-origin path such as /api (served by the proxy).
+      // Protocol-relative values (//host, /\\host) are refused: they would leave the site.
+      (value) =>
+        value.startsWith('http://') ||
+        value.startsWith('https://') ||
+        (value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/\\')),
+      'NEXT_PUBLIC_API_URL must start with http://, https:// or a single / (for example /api)',
     )
     .transform((value) => value.replace(/\/+$/, '')),
 });

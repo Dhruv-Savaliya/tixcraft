@@ -166,6 +166,42 @@ Captured from the production build with sample data (mocked API responses), so t
 
 ---
 
+## Deployment (Vercel + Render)
+
+The backend runs on Render, the frontend on Vercel. The browser only ever talks to the Vercel domain: Next forwards `/api/*` to Render (a same-origin proxy). This matters because the refresh cookie is `SameSite=Lax`; `*.vercel.app` and `*.onrender.com` are different sites, so a direct cross-site call would never receive the cookie and a page refresh would sign the user out. Through the proxy the cookie stays first-party and the auth model is unchanged.
+
+**Render (backend)**
+
+| Setting       | Value                                                                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Build command | `pnpm install --frozen-lockfile && pnpm db:generate && pnpm build:contracts && pnpm --filter @tixcraft/api build && pnpm db:migrate`  |
+| Start command | `pnpm --filter @tixcraft/api start`                                                                                                   |
+| Health check  | `/api/health`                                                                                                                         |
+| Environment   | `NODE_ENV=production`, `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET` (32+ chars), `JWT_EXPIRES_IN=15m`, `AUTH_RATE_LIMIT`, `CORS_ORIGIN` |
+| Database CA   | Secret File `prod-ca-2021.crt`, then `DATABASE_SSL_CA_PATH=/etc/secrets/prod-ca-2021.crt`                                             |
+
+`CORS_ORIGIN` must be the exact Vercel origin (for example `https://your-app.vercel.app`, no trailing slash). The API also uses it to reject cross-site `POST /auth/refresh` and `/auth/logout`. The free plan sleeps after about 15 minutes idle, so the first request after a pause is slow.
+
+**Vercel (frontend)**
+
+| Setting               | Value                                                                   |
+| --------------------- | ----------------------------------------------------------------------- |
+| Root directory        | `apps/web`                                                              |
+| Build command         | `cd ../.. && pnpm build:contracts && pnpm --filter @tixcraft/web build` |
+| `NEXT_PUBLIC_API_URL` | `/api`                                                                  |
+| `API_PROXY_TARGET`    | `https://tixcraft-api.onrender.com` (the Render service URL, no `/api`) |
+
+Both variables are read at build time, so redeploy Vercel after changing either. Locally neither proxy variable is needed: the default `NEXT_PUBLIC_API_URL=http://localhost:4000/api` calls the API directly.
+
+**Verified through the proxy against the live Render API (13 Dec 2026, local production build with the same two variables):** `/api/health/ready` returned `{"status":"ok","database":"up"}`; a wrong login returned 401; an admin login returned 200 with `tix_rt` set `HttpOnly; Secure; SameSite=Lax; Path=/api/auth`; refresh returned 200 and rotated the token; replaying the old token returned 401; logout returned 204; a refresh carrying a foreign `Origin` returned 403. A full in-browser run on the Vercel domain is the last check after the first deploy.
+
+**Known limits of this setup**
+
+- All users reach Render through Vercel, so the API's per-IP auth rate limit sees Vercel's address rather than each visitor's and behaves like a site-wide limit. Raise `AUTH_RATE_LIMIT` on Render if real users hit 429; making the API read the visitor IP from a second proxy hop is a backend change that was not made.
+- The deployed app and local development share one Supabase database.
+
+---
+
 ## Development & Testing Commands
 
 ### Run Applications
@@ -251,7 +287,7 @@ The integration and browser suites run in CI because the author's machine has no
 
 ## Known Gaps
 
-- No live deployment yet; no load test, so no throughput claim.
+- Deployment is configured (Vercel + Render, see above); the final in-browser check on the Vercel domain and a load test have not been done, so no throughput claim.
 - Two browser tabs refreshing at the same instant can look like token reuse and sign the user out (no grace window).
 - A role change applies when the access token is renewed (up to 15 minutes); no multi-factor sign-in.
 - Screenshots use sample data from mocked responses; integration and browser suites were verified in CI only.
