@@ -250,7 +250,7 @@ test.describe('Account settings', () => {
     const otherDevice = await newSignedInPage(browser, email);
 
     await test.step('save a display name and keep it across a reload', async () => {
-      await page.getByRole('link', { name: 'Account' }).click();
+      await page.getByRole('link', { name: 'Account', exact: true }).click();
       await page.getByLabel('Display name').fill('Journey Tester');
       await page.getByRole('button', { name: 'Save name' }).click();
       await expect(page.getByText('Name saved.')).toBeVisible();

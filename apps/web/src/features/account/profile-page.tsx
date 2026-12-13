@@ -12,7 +12,9 @@ const MIN_PASSWORD = 8;
 
 export function ProfilePage() {
   const { user, token, setSession } = useRequireAuth();
-  const [name, setName] = useState(user?.name ?? '');
+  // undefined = not edited: show the saved name, which may arrive after the session is restored.
+  const [draftName, setDraftName] = useState<string>();
+  const name = draftName ?? user?.name ?? '';
   const [nameSaved, setNameSaved] = useState(false);
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -36,7 +38,7 @@ export function ProfilePage() {
     mutationFn: () => updateProfile(token ?? '', name),
     onSuccess: (updated) => {
       if (token) setSession({ accessToken: token, user: updated });
-      setName(updated.name ?? '');
+      setDraftName(undefined);
       setNameSaved(true);
     },
   });
@@ -105,7 +107,7 @@ export function ProfilePage() {
           autoComplete="name"
           maxLength={80}
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => setDraftName(e.target.value)}
         />
         <Button type="submit" disabled={saveName.isPending}>
           {saveName.isPending ? 'Saving…' : 'Save name'}
