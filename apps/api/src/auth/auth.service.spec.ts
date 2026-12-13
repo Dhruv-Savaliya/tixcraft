@@ -13,13 +13,19 @@ jest.mock('bcryptjs', () => {
 type UserRow = { id: string; email: string; passwordHash: string; role: 'CUSTOMER' | 'ADMIN' };
 
 function setup() {
-  const user = { create: jest.fn(), findUnique: jest.fn() };
-  const refreshToken = { create: jest.fn().mockResolvedValue({}) };
-  const prisma = { client: { user, refreshToken } };
+  const user = { create: jest.fn(), findUnique: jest.fn(), update: jest.fn() };
+  const refreshToken = { create: jest.fn().mockResolvedValue({}), updateMany: jest.fn() };
+  const prisma = {
+    client: {
+      user,
+      refreshToken,
+      $transaction: jest.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
+    },
+  };
   const jwt = new JwtService({ secret: 'x'.repeat(32), signOptions: { expiresIn: '15m' } });
   const sessions = new SessionService(prisma as never, jwt, () => new Date());
   const service = new AuthService(prisma as never, sessions);
-  return { service, user, jwt };
+  return { service, user, refreshToken, jwt };
 }
 
 describe('AuthService.register', () => {
@@ -93,5 +99,59 @@ describe('AuthService.login', () => {
     await expect(service.login('zzz@b.co', 'Secret123!')).rejects.toMatchObject({ status: 401 });
 
     expect(compare).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('AuthService.changePassword', () => {
+  async function withUser() {
+    const ctx = setup();
+    const passwordHash = await bcrypt.hash('Secret123!', 4);
+    ctx.user.findUnique.mockResolvedValue({
+      id: 'u1',
+      email: 'a@b.co',
+      passwordHash,
+      role: 'CUSTOMER',
+    });
+    ctx.user.update.mockResolvedValue({});
+    ctx.refreshToken.updateMany.mockResolvedValue({ count: 2 });
+    return ctx;
+  }
+
+  it('stores a new hash, revokes every session and starts a fresh one for this device', async () => {
+    const { service, user, refreshToken } = await withUser();
+
+    const session = await service.changePassword('u1', 'Secret123!', 'Brand-new-pass-1');
+
+    const saved = user.update.mock.calls[0][0].data.passwordHash as string;
+    expect(await bcrypt.compare('Brand-new-pass-1', saved)).toBe(true);
+    expect(refreshToken.updateMany).toHaveBeenCalledWith({
+      where: { userId: 'u1', revokedAt: null },
+      data: { revokedAt: expect.any(Date) },
+    });
+    expect(session.user).toEqual({ id: 'u1', email: 'a@b.co', role: 'CUSTOMER' });
+    expect(typeof session.refreshToken).toBe('string');
+  });
+
+  it('rejects a wrong current password with 400 and changes nothing', async () => {
+    const { service, user, refreshToken } = await withUser();
+
+    await expect(
+      service.changePassword('u1', 'wrong-pass-1', 'Brand-new-pass-1'),
+    ).rejects.toMatchObject({
+      status: 400,
+      response: { code: 'VALIDATION_ERROR', message: 'Current password is incorrect' },
+    });
+    expect(user.update).not.toHaveBeenCalled();
+    expect(refreshToken.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects reusing the current password', async () => {
+    const { service, user } = await withUser();
+
+    await expect(service.changePassword('u1', 'Secret123!', 'Secret123!')).rejects.toMatchObject({
+      status: 400,
+      response: { code: 'VALIDATION_ERROR' },
+    });
+    expect(user.update).not.toHaveBeenCalled();
   });
 });
