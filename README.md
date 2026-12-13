@@ -156,9 +156,13 @@ Captured from the production build with sample data (mocked API responses), so t
 | ------------------------------------------------ | --------------------------------------- |
 | ![My bookings](docs/screenshots/04-bookings.png) | ![Admin](docs/screenshots/05-admin.png) |
 
-| Phone (375 px)                                              |
-| ----------------------------------------------------------- |
-| ![Events on a phone](docs/screenshots/06-events-mobile.png) |
+| Phone (390 px)                                              | Phone filter drawer                                            |
+| ----------------------------------------------------------- | -------------------------------------------------------------- |
+| ![Events on a phone](docs/screenshots/06-events-mobile.png) | ![Filter drawer](docs/screenshots/07-filter-drawer-mobile.png) |
+
+| Dark theme                                           | Landing page FAQ                    |
+| ---------------------------------------------------- | ----------------------------------- |
+| ![Events, dark](docs/screenshots/08-events-dark.png) | ![FAQ](docs/screenshots/09-faq.png) |
 
 ---
 
@@ -229,15 +233,17 @@ List endpoints (`GET /events`, `GET /events/search`, `GET /bookings/me`) are pag
 
 ## Test Report
 
-Features were written test-first: a `test(...)` commit that fails, then the `feat(...)` commit that makes it pass (`git log` shows 22 `test` and 29 `feat/fix/refactor` commits). The full report with commands and what each suite proves is in [reports/test-report-2026-12-13.md](reports/test-report-2026-12-13.md). Results are measured, not estimated.
+Features were written test-first: a `test(...)` commit that fails, then the `feat(...)` commit that makes it pass (`git log` shows 28 `test` and 36 `feat/fix/refactor` commits at the time of writing). The full report with commands and what each suite proves is in [reports/test-report-2026-12-13.md](reports/test-report-2026-12-13.md). Results are measured, not estimated.
 
 | Suite                                        | Command                                 | Result                                                              |
 | -------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------- |
 | API unit (Jest, mocked persistence)          | `pnpm --filter @tixcraft/api test:unit` | 97 passed                                                           |
 | API HTTP e2e (Supertest, mocked persistence) | `pnpm --filter @tixcraft/api test:e2e`  | 60 passed                                                           |
-| Web unit/component (Vitest + RTL)            | `pnpm --filter @tixcraft/web test:unit` | 57 passed                                                           |
+| Web unit/component (Vitest + RTL)            | `pnpm --filter @tixcraft/web test:unit` | 91 passed (16 files)                                                |
 | PostgreSQL integration (real DB)             | `pnpm test:integration`                 | Passes in GitHub Actions (PostgreSQL 16); needs `TEST_DATABASE_URL` |
 | Browser journeys (Playwright, real stack)    | `pnpm --filter @tixcraft/web test:e2e`  | 5 passed in GitHub Actions                                          |
+
+Front-end speed and layout stability were measured before and after the redesign: [reports/performance-2026-12-13.md](reports/performance-2026-12-13.md) (layout shift 0.338 to about 0; paint times unchanged on localhost).
 
 The integration and browser suites run in CI because the author's machine has no PostgreSQL. A clean clone of `main` was installed, linted, type-checked, unit tested, e2e tested and built successfully. Coverage was not measured and no target is claimed.
 

@@ -6,14 +6,14 @@ Every number below was produced by running the command shown. Nothing is estimat
 
 ## Summary
 
-| Suite                                                | Command                                                          | Where it ran                                          | Result                                    |
-| ---------------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------- |
-| API unit (Jest, mocked persistence)                  | `pnpm --filter @tixcraft/api test:unit`                          | Local + clean clone + CI                              | **97 passed**, 11 suites                  |
-| API HTTP e2e (Supertest, mocked persistence)         | `pnpm --filter @tixcraft/api test:e2e`                           | Local + clean clone + CI                              | **60 passed**, 8 suites                   |
-| Web unit/component (Vitest + RTL)                    | `pnpm --filter @tixcraft/web test:unit`                          | Local + clean clone + CI                              | **57 passed**, 12 files                   |
-| API integration (real PostgreSQL)                    | `pnpm test:integration`                                          | CI only (no local PostgreSQL on the author's machine) | **Passed** in CI                          |
-| Browser journeys (Playwright, real API + PostgreSQL) | `pnpm --filter @tixcraft/web test:e2e`                           | CI only                                               | **5 tests passed** (1 smoke + 4 journeys) |
-| Lint, typecheck, format check, production build      | `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, `pnpm build` | Local + clean clone + CI                              | Passed                                    |
+| Suite                                                | Command                                                          | Where it ran                                          | Result                                                                                           |
+| ---------------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| API unit (Jest, mocked persistence)                  | `pnpm --filter @tixcraft/api test:unit`                          | Local + clean clone + CI                              | **97 passed**, 11 suites                                                                         |
+| API HTTP e2e (Supertest, mocked persistence)         | `pnpm --filter @tixcraft/api test:e2e`                           | Local + clean clone + CI                              | **60 passed**, 8 suites                                                                          |
+| Web unit/component (Vitest + RTL)                    | `pnpm --filter @tixcraft/web test:unit`                          | Local + clean clone + CI                              | **91 passed**, 16 files (re-run 13 Dec after the theme, landing, calendar and mobile-sheet work) |
+| API integration (real PostgreSQL)                    | `pnpm test:integration`                                          | CI only (no local PostgreSQL on the author's machine) | **Passed** in CI                                                                                 |
+| Browser journeys (Playwright, real API + PostgreSQL) | `pnpm --filter @tixcraft/web test:e2e`                           | CI only                                               | **5 tests passed** (1 smoke + 4 journeys)                                                        |
+| Lint, typecheck, format check, production build      | `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, `pnpm build` | Local + clean clone + CI                              | Passed                                                                                           |
 
 Exact per-test counts for the integration suite are not quoted because the Actions logs need a signed-in session to read; the workflow step passed.
 

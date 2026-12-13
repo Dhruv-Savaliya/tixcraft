@@ -29,13 +29,15 @@ Complete a working Incubyte assessment: all 11 REST endpoints with validation, R
 - **Bookings (13 Dec):** book/cancel already met docs 04/05 (event row lock first, price snapshot, owner-only 403, exactly-once restore, cancel allowed on soft-deleted future events). Added server-side keyset pagination to `GET /bookings/me`: newest first (`bookedAt` desc, `id` desc), `limit` default 20, cursor + `X-Next-Cursor`, scoped to the JWT user only. Sort order newest-first is my default for the open item in phase-0; user may overrule. Web page size 10 via the shared `usePagedQuery` + `LoadMore`.
 - **UI redesign (13 Dec, page by page):** identity = ticket stub (`.tix-ticket` notches + dashed tear in `globals.css`), tokens `--tix-*` (ink/violet; amber `--tix-marquee` only for low stock), Bricolage Grotesque + Instrument Sans via `next/font`. Done: shell/nav (aria-current, skip link), auth pages, events (ticket cards, collapsible filters), My Bookings, admin table, accessible Dialog (focus trap/return/scroll lock), home hero (+ status card). Playwright smoke now asserts the new home heading. Visual checks used Edge via Playwright `channel: 'msedge'` with mocked API routes (no Chromium download). Copy rules: reservation not payment ("Total at booking"), sentence case, errors say what to do.
 
+- **Redesign list, round 2 (13 Dec, user-approved):** (1) theme System/Light/Dark: `lib/theme.ts` + `ThemeSelector`, inline `<head>` script applies a saved choice before first paint (no flash), "system" removes the stored key so the OS decides; dark tokens live under `:root[data-theme='dark']` and `prefers-color-scheme` when not forced light. (2) Landing sections (steps, rules, FAQ accordion with real answers only) + footer; status card moved to `/status`. (3) Booking actions: copy booking id, `.ics` export (UTC start, no end time because the API has none; only confirmed upcoming bookings). (4) Mobile (<640px) filter drawer via `useMediaQuery`; `Dialog` is a bottom sheet with grab handle, safe-area padding, backdrop dismiss, slide-up (reduced-motion safe). No swipe-to-dismiss (no new dependency). (5) Measured CLS before/after: `reports/performance-2026-12-13.md`; fix = reserve nav height and render list placeholder before the session is ready. Rejected: Motion library and extra animation (no dependency without a reason); printable tickets and URL-synced filters not built (time).
+- **Polish pass (impeccable skill):** header theme selector shares the brand row on phones; one action row per booking; landing "how it works" is a single ticket strip and rules are a plain list (avoids the identical three-card-grid look).
+
 ## Open work (priority order)
 
-1. Copy the Claude Code session export into `prompts/` after redacting credentials and local paths (not done yet).
-2. README screenshots (need API + web running with seeded data).
-3. Playwright journeys for booking, cancel and admin flows (only a foundation smoke test exists).
-4. Auth rate limiting (`429 RATE_LIMITED`) — optional.
-5. Final checklist: clean clone, README steps, secrets/history scan, explain-without-AI walkthrough (UI → guard → service → DB).
+1. Re-export Claude Code session 02 into `prompts/` (redacted) at the very end; ChatGPT planning chat must be supplied by the user.
+2. Rotate the leaked Supabase DB password (user action) and update `apps/api/.env`.
+3. Not built: printable tickets, URL-synced filters, swipe-to-dismiss sheets.
+4. Final checklist: clean clone, README steps, secrets/history scan, explain-without-AI walkthrough (UI → guard → service → DB).
 
 ## Local environment notes
 
