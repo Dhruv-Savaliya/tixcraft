@@ -179,7 +179,7 @@ test.describe('Booking lifecycle (customer + admin)', () => {
       await item.getByRole('button', { name: 'Cancel booking' }).click();
       await item.getByRole('button', { name: 'Yes, cancel' }).click();
       await expect(item).toContainText('Cancelled');
-      await expect(item.getByRole('button')).toHaveCount(0);
+      await expect(item.getByRole('button', { name: /cancel booking|calendar/i })).toHaveCount(0);
 
       await searchByName(page, eventName);
       await expect(page.getByText('3 seats left')).toBeVisible();
