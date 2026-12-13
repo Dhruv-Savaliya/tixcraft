@@ -121,12 +121,12 @@ export function AdminEvents() {
 
       {query.items && query.items.length > 0 && (
         <div className="overflow-x-auto rounded-2xl border border-[var(--tix-border)] bg-[var(--tix-surface)]">
-          <table className="w-full min-w-[44rem] text-left text-sm">
+          <table className="w-full text-left md:min-w-[44rem] text-sm">
             <thead className="border-b border-[var(--tix-border)] bg-[var(--tix-tint)] text-[var(--tix-muted)]">
               <tr>
-                <th className="p-3">Code</th>
+                <th className="hidden p-3 md:table-cell">Code</th>
                 <th className="p-3">Event</th>
-                <th className="p-3">Starts</th>
+                <th className="hidden p-3 md:table-cell">Starts</th>
                 <th className="p-3">Price</th>
                 <th className="p-3">Seats</th>
                 <th className="p-3">Actions</th>
@@ -135,12 +135,17 @@ export function AdminEvents() {
             <tbody>
               {query.items.map((event) => (
                 <tr key={event.id} className="border-b border-[var(--tix-border)] last:border-0">
-                  <td className="p-3 text-[var(--tix-muted)]">{event.eventCode}</td>
+                  <td className="hidden p-3 text-[var(--tix-muted)] md:table-cell">
+                    {event.eventCode}
+                  </td>
                   <td className="p-3">
                     <span className="font-medium">{event.name}</span>
                     <span className="block text-xs text-[var(--tix-muted)]">{event.venue}</span>
+                    <span className="block text-xs text-[var(--tix-muted)] md:hidden">
+                      {formatDateTime(event.startsAt)}
+                    </span>
                   </td>
-                  <td className="p-3">{formatDateTime(event.startsAt)}</td>
+                  <td className="hidden p-3 md:table-cell">{formatDateTime(event.startsAt)}</td>
                   <td className="p-3">{formatInr(event.ticketPriceMinor)}</td>
                   <td className="p-3">
                     <span>{event.seatsAvailable}</span>
