@@ -1,6 +1,8 @@
-import { screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AuthProvider } from '@/lib/auth';
 import { MainNav } from '@/components/layout/main-nav';
 import { ProfilePage } from '@/features/account/profile-page';
 import { apiError, json, push, renderApp, seedSession } from './helpers';
@@ -161,6 +163,32 @@ describe('ProfilePage display name', () => {
     await user.click(screen.getByRole('button', { name: /save name/i }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/shorter than or equal to 80/);
+  });
+});
+
+describe('ProfilePage after a page reload', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('fills in the saved name once the session has been restored from the cookie', async () => {
+    // No seeded session: the provider restores it from /auth/refresh, as it does after a reload.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        json({
+          accessToken: 'tok-restored',
+          user: { id: 'u1', email: 'u@example.com', role: 'CUSTOMER', name: 'Saved Name' },
+        }),
+      ),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AuthProvider>
+          <ProfilePage />
+        </AuthProvider>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByLabelText('Display name')).toHaveValue('Saved Name'));
   });
 });
 
