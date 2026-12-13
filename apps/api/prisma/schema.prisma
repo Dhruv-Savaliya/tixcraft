@@ -19,14 +19,20 @@ enum BookingStatus {
 }
 
 model User {
-  id           String    @id @default(uuid()) @db.Uuid
-  email        String    @unique
-  passwordHash String    @map("password_hash")
-  name         String?
-  role         UserRole  @default(CUSTOMER)
-  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  bookings     Booking[]
-  refreshTokens RefreshToken[]
+  id              String         @id @default(uuid()) @db.Uuid
+  email           String         @unique
+  /// Null for accounts created with Google and never given a password.
+  passwordHash    String?        @map("password_hash")
+  name            String?
+  /// Set when the inbox was proven (verification link, reset link or a Google-verified email).
+  emailVerifiedAt DateTime?      @map("email_verified_at") @db.Timestamptz(6)
+  /// Stable Google subject id ("sub"); never the email.
+  googleSub       String?        @unique @map("google_sub")
+  role            UserRole       @default(CUSTOMER)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  bookings        Booking[]
+  refreshTokens   RefreshToken[]
+  emailTokens     EmailToken[]
 
   @@map("users")
 }
@@ -81,4 +87,24 @@ model RefreshToken {
   @@index([userId], map: "idx_refresh_tokens_user_id")
   @@index([familyId], map: "idx_refresh_tokens_family_id")
   @@map("refresh_tokens")
+}
+
+enum EmailTokenPurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
+/// Single-use link tokens (email verification, password reset). Only the SHA-256 hash is stored.
+model EmailToken {
+  id        String            @id @default(uuid()) @db.Uuid
+  userId    String            @map("user_id") @db.Uuid
+  purpose   EmailTokenPurpose
+  tokenHash String            @unique @map("token_hash")
+  expiresAt DateTime          @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime?         @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, createdAt], map: "idx_email_tokens_user_purpose")
+  @@map("email_tokens")
 }
