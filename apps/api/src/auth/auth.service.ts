@@ -6,6 +6,9 @@ import { PrismaService } from '../database/prisma.service';
 import { SessionService, type Session } from './session.service';
 
 const BCRYPT_ROUNDS = 10;
+// A real hash of a throwaway value. Comparing against it for unknown emails keeps the response
+// time of "no such account" close to "wrong password", so timing does not reveal registered emails.
+const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', BCRYPT_ROUNDS);
 
 @Injectable()
 export class AuthService {
@@ -34,7 +37,7 @@ export class AuthService {
     const user = await this.prisma.client.user.findUnique({
       where: { email: normalizeEmail(email) },
     });
-    const valid = user ? await bcrypt.compare(password, user.passwordHash) : false;
+    const valid = await bcrypt.compare(password, user ? user.passwordHash : DUMMY_HASH);
     if (!user || !valid) {
       throw new AppException(401, 'UNAUTHENTICATED', 'Invalid email or password');
     }
