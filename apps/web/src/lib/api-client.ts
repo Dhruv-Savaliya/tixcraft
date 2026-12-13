@@ -1,5 +1,9 @@
 import type { ApiErrorResponse } from '@tixcraft/contracts';
 import { getApiBaseUrl } from './env';
+import { trackRequest } from './pending-requests';
+
+/** A request that has not answered by now is abandoned (covers a stalled cold start). */
+export const REQUEST_TIMEOUT_MS = 60_000;
 
 export class ApiClientError extends Error {
   readonly statusCode: number;
@@ -51,19 +55,44 @@ async function apiFetch<TResponse>(
     headers.set('Content-Type', 'application/json');
   }
 
-  let response: Response;
-  try {
-    response = await fetch(url, {
-      ...init,
-      headers,
-      cache: 'no-store',
-      credentials: 'include', // sends the HttpOnly refresh cookie to the API origin
-    });
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : 'Network request failed';
-    throw new ApiClientError(0, 'NETWORK_ERROR', detail);
-  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const done = trackRequest();
 
+  try {
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        ...init,
+        headers,
+        cache: 'no-store',
+        credentials: 'include', // sends the HttpOnly refresh cookie to the API origin
+        signal: controller.signal,
+      });
+    } catch {
+      if (controller.signal.aborted) {
+        throw new ApiClientError(
+          0,
+          'TIMEOUT',
+          'The server took too long to respond. Please try again in a moment.',
+        );
+      }
+      throw new ApiClientError(
+        0,
+        'NETWORK_ERROR',
+        "Can't reach the server. Check your connection and try again.",
+      );
+    }
+    return await readResponse<TResponse>(response);
+  } finally {
+    clearTimeout(timer);
+    done();
+  }
+}
+
+async function readResponse<TResponse>(
+  response: Response,
+): Promise<{ body: TResponse; headers: Headers }> {
   const contentType = response.headers.get('content-type') ?? '';
   const isJson = contentType.includes('application/json');
   const body = isJson ? ((await response.json()) as unknown) : null;

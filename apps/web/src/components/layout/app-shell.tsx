@@ -2,6 +2,7 @@ import { Ticket } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { MainNav } from './main-nav';
+import { ServerWakingNotice } from './server-waking-notice';
 import { SiteFooter } from './site-footer';
 import { ThemeSelector } from './theme-selector';
 
@@ -49,6 +50,8 @@ export function AppShell({ children }: AppShellProps) {
           </div>
         </div>
       </header>
+
+      <ServerWakingNotice />
 
       <main id="content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
         {children}
