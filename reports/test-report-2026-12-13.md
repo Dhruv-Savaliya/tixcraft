@@ -2,18 +2,18 @@
 
 Every number below was produced by running the command shown. Nothing is estimated. Coverage was not measured and no coverage target is claimed.
 
-**Commit under test:** `9b9f8c3` (and `.gitattributes` fix after it). **CI:** GitHub Actions workflow `CI`, job `quality-and-tests`, PostgreSQL 16 service container.
+**Commit under test:** `a8c6c53` (final counts below; CI green on `406ae73`, run for `a8c6c53` checked at hand-over). **CI:** GitHub Actions workflow `CI`, job `quality-and-tests`, PostgreSQL 16 service container.
 
 ## Summary
 
-| Suite                                                | Command                                                          | Where it ran                                          | Result                                                                                           |
-| ---------------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| API unit (Jest, mocked persistence)                  | `pnpm --filter @tixcraft/api test:unit`                          | Local + clean clone + CI                              | **97 passed**, 11 suites                                                                         |
-| API HTTP e2e (Supertest, mocked persistence)         | `pnpm --filter @tixcraft/api test:e2e`                           | Local + clean clone + CI                              | **60 passed**, 8 suites                                                                          |
-| Web unit/component (Vitest + RTL)                    | `pnpm --filter @tixcraft/web test:unit`                          | Local + clean clone + CI                              | **91 passed**, 16 files (re-run 13 Dec after the theme, landing, calendar and mobile-sheet work) |
-| API integration (real PostgreSQL)                    | `pnpm test:integration`                                          | CI only (no local PostgreSQL on the author's machine) | **Passed** in CI                                                                                 |
-| Browser journeys (Playwright, real API + PostgreSQL) | `pnpm --filter @tixcraft/web test:e2e`                           | CI only                                               | **5 tests passed** (1 smoke + 4 journeys)                                                        |
-| Lint, typecheck, format check, production build      | `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, `pnpm build` | Local + clean clone + CI                              | Passed                                                                                           |
+| Suite                                                | Command                                                          | Where it ran                                          | Result                                                               |
+| ---------------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------- |
+| API unit (Jest, mocked persistence)                  | `pnpm --filter @tixcraft/api test:unit`                          | Local + clean clone + CI                              | **107 passed**                                                       |
+| API HTTP e2e (Supertest, mocked persistence)         | `pnpm --filter @tixcraft/api test:e2e`                           | Local + clean clone + CI                              | **77 passed**                                                        |
+| Web unit/component (Vitest + RTL)                    | `pnpm --filter @tixcraft/web test:unit`                          | Local + clean clone + CI                              | **136 passed**, 25 files                                             |
+| API integration (real PostgreSQL)                    | `pnpm test:integration`                                          | CI only (no local PostgreSQL on the author's machine) | **Passed** in CI                                                     |
+| Browser journeys (Playwright, real API + PostgreSQL) | `pnpm --filter @tixcraft/web test:e2e`                           | CI only                                               | **Passed** in CI on `406ae73`; now 6 journeys incl. account settings |
+| Lint, typecheck, format check, production build      | `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, `pnpm build` | Local + clean clone + CI                              | Passed                                                               |
 
 Exact per-test counts for the integration suite are not quoted because the Actions logs need a signed-in session to read; the workflow step passed.
 
@@ -37,6 +37,12 @@ These cannot be proven with mocks, so they run against PostgreSQL (files in `app
 3. `/`, `/events`, `/bookings` and `/login` fit a 320 px viewport without horizontal scrolling.
 4. Full lifecycle: admin creates an event and a duplicate code is rejected; a customer cannot request more seats than exist, books 2 tickets (exact total), sees the booking, cancels it (seats return), then sells the event out; the admin adds seats and removes the event; the event leaves discovery while booking history remains.
 5. Home smoke test: hero and live API status.
+
+## Production verification (https://tixcraft-ruby.vercel.app, 13 Dec)
+
+The same Playwright journeys were run against the deployed site (Vercel proxy to Render and Supabase) using dedicated test accounts and events created and removed by the tests: registration, login, reload persistence through the proxy, customer denied the admin page, book, cancel, sell-out, admin add seats and remove, status filter, ticket view, admin overview. First run 5/5 passed. A later run exposed the migration outage (below) and, after the fix, passed on rerun (lifecycle 59.9 s). The account journey found a real bug (saved display name empty after reload); it was fixed test-first (`6a22ad4`, `a8c6c53`) and is covered by a unit test; rerun on production after redeploy is recorded in the hand-over message. Also checked through the proxy: health, bad login 401, admin cookie `HttpOnly; Secure; SameSite=Lax; Path=/api/auth`, rotation, replay 401, logout 204, foreign Origin 403, CORS allows only the Vercel origin.
+
+**Incident:** API code reading `users.name` was deployed before its migration, so login and register returned 500 for about 12 minutes. Fixed by running `prisma migrate deploy`. Lesson: apply additive migrations before deploying code that reads them.
 
 ## Test-first evidence
 

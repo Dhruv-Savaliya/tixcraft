@@ -243,6 +243,9 @@ All routes are under `/api`; JSON; `Authorization: Bearer <JWT>` on everything e
 | `POST /auth/login`           | Public        | `200` `{accessToken,user}`; sets the HttpOnly refresh cookie                                       |
 | `POST /auth/refresh`         | Cookie        | `200` new `{accessToken,user}` (extra to the 11 required routes)                                   |
 | `POST /auth/logout`          | Cookie        | `204`, revokes the session (extra)                                                                 |
+| `PATCH /auth/me`             | Authenticated | `200` update display name (extra)                                                                  |
+| `POST /auth/change-password` | Authenticated | `200` new session; other sessions revoked (extra)                                                  |
+| `GET /admin/stats`           | Admin         | `200` totals for the admin overview (extra)                                                        |
 | `POST /events`               | Admin         | `201` Event                                                                                        |
 | `GET /events`                | Authenticated | `200` upcoming, non-deleted events                                                                 |
 | `GET /events/search`         | Authenticated | `200` filters: `name`, `venue`, `category`, `dateFrom`, `dateTo`, `minPriceMinor`, `maxPriceMinor` |
@@ -250,10 +253,17 @@ All routes are under `/api`; JSON; `Authorization: Bearer <JWT>` on everything e
 | `DELETE /events/:id`         | Admin         | `204` soft delete, bookings preserved                                                              |
 | `POST /events/:id/book`      | Authenticated | `201` Booking `{tickets}`                                                                          |
 | `POST /events/:id/add-seats` | Admin         | `200` Event `{seats}`                                                                              |
-| `GET /bookings/me`           | Authenticated | `200` own bookings with event summary                                                              |
+| `GET /bookings/me`           | Authenticated | `200` own bookings with event summary; optional `?status=CONFIRMED\|CANCELLED`                     |
 | `POST /bookings/:id/cancel`  | Owner only    | `200` Booking, seats restored once                                                                 |
 
 List endpoints (`GET /events`, `GET /events/search`, `GET /bookings/me`) are paginated on the server: optional `limit` (1-100, default 20) and an opaque `cursor`; the body stays a JSON array and the next cursor is returned in the `X-Next-Cursor` header.
+
+### Extra features beyond the brief
+
+- **Account page** (`/profile`): display name and change password (verifies the current password, revokes every other session, issues a fresh one).
+- **Bookings:** server-side status filter (All / Confirmed / Cancelled), a ticket view with a printable layout, copy reference, calendar (`.ics`) export.
+- **Admin overview:** live events, upcoming, sold out, bookings, tickets sold, revenue, customers.
+- **Hardening:** constant-time login (a dummy bcrypt compare for unknown emails, so timing cannot reveal which emails exist); security headers on the web app (nosniff, frame denial, referrer and permissions policy, CSP without script-src because Next and the theme script are inline); 60 s request timeout and a "server may be waking up" notice for Render cold starts.
 
 ### Key design decisions
 
@@ -275,11 +285,11 @@ Features were written test-first: a `test(...)` commit that fails, then the `fea
 
 | Suite                                        | Command                                 | Result                                                              |
 | -------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------- |
-| API unit (Jest, mocked persistence)          | `pnpm --filter @tixcraft/api test:unit` | 97 passed                                                           |
-| API HTTP e2e (Supertest, mocked persistence) | `pnpm --filter @tixcraft/api test:e2e`  | 60 passed                                                           |
-| Web unit/component (Vitest + RTL)            | `pnpm --filter @tixcraft/web test:unit` | 91 passed (16 files)                                                |
+| API unit (Jest, mocked persistence)          | `pnpm --filter @tixcraft/api test:unit` | 107 passed                                                          |
+| API HTTP e2e (Supertest, mocked persistence) | `pnpm --filter @tixcraft/api test:e2e`  | 77 passed                                                           |
+| Web unit/component (Vitest + RTL)            | `pnpm --filter @tixcraft/web test:unit` | 136 passed (25 files)                                               |
 | PostgreSQL integration (real DB)             | `pnpm test:integration`                 | Passes in GitHub Actions (PostgreSQL 16); needs `TEST_DATABASE_URL` |
-| Browser journeys (Playwright, real stack)    | `pnpm --filter @tixcraft/web test:e2e`  | 5 passed in GitHub Actions                                          |
+| Browser journeys (Playwright, real stack)    | `pnpm --filter @tixcraft/web test:e2e`  | 6 journeys; 5 passed against production                             |     |
 
 Front-end speed and layout stability were measured before and after the redesign: [reports/performance-2026-12-13.md](reports/performance-2026-12-13.md) (layout shift 0.338 to about 0; paint times unchanged on localhost).
 
@@ -289,7 +299,10 @@ The integration and browser suites run in CI because the author's machine has no
 
 ## Known Gaps
 
-- Deployment is configured (Vercel + Render, see above); the final in-browser check on the Vercel domain and a load test have not been done, so no throughput claim.
+- Deployed (Vercel + Render + Supabase) and browser-tested on the live domain; no load test, so no throughput claim.
+- Not built: email verification and forgot/reset password. They need an email provider key (for example Resend or SMTP), a verified sender domain, a reset-token table (migration) and the frontend URL for links. Nothing was faked.
+- Not built: favourites (needs a new table); CSP has no `script-src`.
+- Migrations are not automatic on Render unless the build command ends with `pnpm db:migrate`. Apply additive migrations before API code that reads the new column goes live (a missed `users.name` migration caused ~12 minutes of 500s on login and registration on 13 Dec; fixed by running `prisma migrate deploy`).
 - Two browser tabs refreshing at the same instant can look like token reuse and sign the user out (no grace window).
 - A role change applies when the access token is renewed (up to 15 minutes); no multi-factor sign-in.
 - Screenshots use sample data from mocked responses; integration and browser suites were verified in CI only.

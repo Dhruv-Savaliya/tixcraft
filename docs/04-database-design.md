@@ -18,6 +18,7 @@ Cancelled bookings remain stored for historical integrity.
 |---|---|
 | `users.id` | UUID primary key |
 | `users.email` | `TEXT` unique, normalized lowercase |
+| `users.name` | `TEXT` nullable display name; CHECK `chk_users_name_length` (non-blank, max 80). Migration `20261213190000_user_name`, additive. |
 | `users.password_hash` | `TEXT` not null; never returned |
 | `users.role` / `created_at` | Enum `CUSTOMER`/`ADMIN`; default `CUSTOMER`; `timestamptz` |
 | `events.id` / `event_code` | UUID PK; normalized unique `TEXT` code |

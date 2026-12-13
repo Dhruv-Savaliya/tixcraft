@@ -24,6 +24,17 @@ All 11 paths and access rules are mandatory. Payload and status details are prop
 | `GET /api/bookings/me` *(Authenticated)* | No body → `200` `Booking[]` for current user. |
 | `POST /api/bookings/:id/cancel` *(Owner)* | No body → `200` Booking; status `CANCELLED`; seats restored. |
 
+### Additions after the original 11 endpoints (implemented)
+
+| Endpoint / access | Request → success |
+|---|---|
+| `PATCH /api/auth/me` *(Authenticated)* | `{name}` (string, max 80; blank clears) → `200` `{id,email,role,name}`. |
+| `POST /api/auth/change-password` *(Authenticated)* | `{currentPassword,newPassword}` (new 8–72 chars) → `200` fresh session; wrong current password or reuse → `400 VALIDATION_ERROR`; all other refresh tokens of the user are revoked. |
+| `GET /api/admin/stats` *(Admin)* | No body → `200` `AdminStatsResponse`: events (total, upcoming, soldOut), bookings (confirmed, cancelled, ticketsSold, revenueMinor), customers. |
+| `GET /api/bookings/me?status=CONFIRMED\|CANCELLED` *(Authenticated)* | Optional server-side status filter, combined with keyset pagination. |
+
+`UserSummary` now carries `name: string | null`. Not built (documented limitation): email verification and forgot/reset password, which need an email provider, a verified sender and a reset-token table.
+
 ### Authorization
 
 Server identifies current user from verified JWT; never accept `userId` or `role` from client to establish identity. Admin routes require `ADMIN`; cancellation requires actual booking ownership even for an admin. All non-auth routes require a valid token.
