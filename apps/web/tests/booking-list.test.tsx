@@ -26,7 +26,10 @@ describe('BookingList', () => {
 
     expect(await screen.findAllByText('Tech Conference')).toHaveLength(3);
     expect(screen.getAllByText('₹1,000.00')).toHaveLength(3);
-    expect(screen.getByText('Cancelled')).toBeInTheDocument();
+    // 'Cancelled' is also a filter button; the status badge is the one inside a booking.
+    expect(
+      within(screen.getAllByRole('listitem')[1] as HTMLElement).getByText('Cancelled'),
+    ).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /^cancel booking/i })).toHaveLength(1);
   });
 
@@ -52,7 +55,8 @@ describe('BookingList', () => {
     await user.click(await screen.findByRole('button', { name: /^cancel booking/i }));
     await user.click(await screen.findByRole('button', { name: /yes, cancel/i }));
 
-    expect(await screen.findByText('Cancelled')).toBeInTheDocument();
+    const item = (await screen.findAllByRole('listitem'))[0] as HTMLElement;
+    expect(await within(item).findByText('Cancelled')).toBeInTheDocument();
   });
 
   it('shows the API error when cancelling fails', async () => {

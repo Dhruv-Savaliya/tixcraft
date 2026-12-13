@@ -15,6 +15,7 @@ import { formatDateTime, formatInr } from '@/lib/format';
 import { LoadMore } from '@/components/ui/load-more';
 import { usePagedQuery } from '@/hooks/use-paged-query';
 import { addSeats, deleteEvent, listEvents } from '@/services/events';
+import { AdminStats } from './admin-stats';
 import { EventFormDialog } from './event-form-dialog';
 
 type Modal =
@@ -37,7 +38,11 @@ export function AdminEvents() {
     enabled: Boolean(token) && isAdmin,
   });
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['events'] });
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['events'] }),
+      queryClient.invalidateQueries({ queryKey: ['admin', 'stats'] }),
+    ]);
   const close = () => {
     setModal(null);
     setSeats('');
@@ -95,6 +100,8 @@ export function AdminEvents() {
         </div>
         <Button onClick={() => setModal({ kind: 'form', event: null })}>New event</Button>
       </header>
+
+      <AdminStats />
 
       {query.isPending && <Skeleton className="h-32" />}
       {query.isError && (

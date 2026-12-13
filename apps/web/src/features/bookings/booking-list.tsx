@@ -16,12 +16,20 @@ import { cn } from '@/lib/cn';
 import { useRequireAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/authed-request';
 import { formatDateTime, formatInr } from '@/lib/format';
-import { cancelBooking, listMyBookings } from '@/services/bookings';
+import { Segmented } from '@/components/ui/segmented';
+import { cancelBooking, listMyBookings, type BookingFilter } from '@/services/bookings';
+
+const FILTERS = [
+  { value: 'ALL', label: 'All' },
+  { value: 'CONFIRMED', label: 'Confirmed' },
+  { value: 'CANCELLED', label: 'Cancelled' },
+] as const;
 
 export function BookingList() {
   const { token } = useRequireAuth();
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [filter, setFilter] = useState<BookingFilter>('ALL');
   const [copied, setCopied] = useState<string | null>(null);
 
   const copyReference = async (id: string) => {
@@ -35,8 +43,8 @@ export function BookingList() {
   };
 
   const query = usePagedQuery({
-    queryKey: ['bookings', 'me'],
-    fetchPage: (cursor) => listMyBookings(token ?? '', cursor),
+    queryKey: ['bookings', 'me', filter],
+    fetchPage: (cursor) => listMyBookings(token ?? '', cursor, filter),
     enabled: Boolean(token),
   });
 
@@ -63,6 +71,8 @@ export function BookingList() {
         </p>
       </header>
 
+      <Segmented label="Filter bookings" value={filter} options={FILTERS} onChange={setFilter} />
+
       {cancel.isError && (
         <p
           role="alert"
@@ -82,9 +92,13 @@ export function BookingList() {
       )}
       {query.items?.length === 0 && (
         <div className="rounded-2xl border border-dashed border-[var(--tix-border)] p-10 text-center">
-          <p className="text-lg font-semibold">No bookings yet</p>
+          <p className="text-lg font-semibold">
+            {filter === 'ALL' ? 'No bookings yet' : `No ${filter.toLowerCase()} bookings`}
+          </p>
           <p className="mt-1 text-[var(--tix-muted)]">
-            Reserve seats for an upcoming event and it will show up here.
+            {filter === 'ALL'
+              ? 'Reserve seats for an upcoming event and it will show up here.'
+              : 'Switch to All to see your other bookings.'}
           </p>
           <Link
             href="/events"

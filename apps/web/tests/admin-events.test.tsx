@@ -93,11 +93,14 @@ describe('AdminEvents', () => {
 
   it('pages the admin list on the server with Load more', async () => {
     seedSession('ADMIN');
-    vi.mocked(fetch)
-      .mockResolvedValueOnce(jsonPage([sampleEvent()], 'cur-9'))
-      .mockResolvedValueOnce(
-        jsonPage([sampleEvent({ id: 'e2', eventCode: 'EVT-002', name: 'Jazz Night' })]),
-      );
+    // Routed by URL: the page also asks for /admin/stats, so call order is not fixed.
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/admin/stats')) return json({});
+      return url.includes('cursor=cur-9')
+        ? jsonPage([sampleEvent({ id: 'e2', eventCode: 'EVT-002', name: 'Jazz Night' })])
+        : jsonPage([sampleEvent()], 'cur-9');
+    });
     const user = userEvent.setup();
     renderApp(<AdminEvents />);
     await screen.findByText('Tech Conference');
@@ -105,12 +108,14 @@ describe('AdminEvents', () => {
     await user.click(screen.getByRole('button', { name: /load more/i }));
 
     expect(await screen.findByText('Jazz Night')).toBeInTheDocument();
-    expect(String(vi.mocked(fetch).mock.calls[1]?.[0])).toContain('cursor=cur-9');
+    expect(
+      vi.mocked(fetch).mock.calls.some((call) => String(call[0]).includes('cursor=cur-9')),
+    ).toBe(true);
   });
 
   it('flags low stock and sold-out events in the seats column', async () => {
     seedSession('ADMIN');
-    vi.mocked(fetch).mockResolvedValue(
+    vi.mocked(fetch).mockImplementation(async () =>
       json([
         sampleEvent({ id: 'e1', name: 'Plenty', seatsAvailable: 50 }),
         sampleEvent({ id: 'e2', name: 'Almost Gone', seatsAvailable: 3 }),
