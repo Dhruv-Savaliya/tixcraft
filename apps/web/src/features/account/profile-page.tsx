@@ -7,7 +7,12 @@ import { Field } from '@/components/ui/field';
 import { usePreferences } from '@/hooks/use-preferences';
 import { useRequireAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/authed-request';
-import { changePassword, updateProfile } from '@/services/auth';
+import {
+  changePassword,
+  resendVerification,
+  startGoogleLink,
+  updateProfile,
+} from '@/services/auth';
 
 const MIN_PASSWORD = 8;
 
@@ -36,6 +41,12 @@ export function ProfilePage() {
       setConfirm('');
       setDone(true);
     },
+  });
+
+  const resend = useMutation({ mutationFn: () => resendVerification(user?.email ?? '') });
+  const linkGoogle = useMutation({
+    mutationFn: () => startGoogleLink(token ?? ''),
+    onSuccess: ({ url }) => window.location.assign(url),
   });
 
   const saveName = useMutation({
@@ -86,6 +97,41 @@ export function ProfilePage() {
           <dt className="text-[var(--tix-muted)]">Account type</dt>
           <dd className="font-medium">{user.role === 'ADMIN' ? 'Administrator' : 'Customer'}</dd>
         </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
+          <dt className="text-[var(--tix-muted)]">Email status</dt>
+          <dd className="flex flex-wrap items-center gap-3 font-medium">
+            {user.emailVerified ? (
+              'Verified'
+            ) : (
+              <>
+                <span>Not verified</span>
+                <Button
+                  variant="secondary"
+                  disabled={resend.isPending || resend.isSuccess}
+                  onClick={() => resend.mutate()}
+                >
+                  {resend.isSuccess ? 'Link sent if due' : 'Send verification email'}
+                </Button>
+              </>
+            )}
+          </dd>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
+          <dt className="text-[var(--tix-muted)]">Google sign-in</dt>
+          <dd className="flex flex-wrap items-center gap-3 font-medium">
+            {user.googleLinked ? (
+              'Linked'
+            ) : (
+              <Button
+                variant="secondary"
+                disabled={linkGoogle.isPending}
+                onClick={() => linkGoogle.mutate()}
+              >
+                Link Google account
+              </Button>
+            )}
+          </dd>
+        </div>
       </dl>
 
       <form onSubmit={onSaveName} noValidate aria-label="Name settings" className="space-y-4">
@@ -135,52 +181,59 @@ export function ProfilePage() {
         </Button>
       </section>
 
-      <form onSubmit={onSubmit} noValidate aria-label="Change password" className="space-y-4">
-        <h2 className="text-2xl font-semibold">Change password</h2>
+      {!user.hasPassword && (
         <p className="text-sm text-[var(--tix-muted)]">
-          Changing your password signs you out on all other devices.
+          This account signs in with Google and has no password.
         </p>
-        {(problem || mutation.isError) && (
-          <p
-            role="alert"
-            className="rounded-lg bg-[var(--tix-error-bg)] p-3 text-sm text-[var(--tix-error)]"
-          >
-            {problem ?? errorMessage(mutation.error)}
+      )}
+      {user.hasPassword && (
+        <form onSubmit={onSubmit} noValidate aria-label="Change password" className="space-y-4">
+          <h2 className="text-2xl font-semibold">Change password</h2>
+          <p className="text-sm text-[var(--tix-muted)]">
+            Changing your password signs you out on all other devices.
           </p>
-        )}
-        {done && (
-          <p
-            role="status"
-            className="rounded-lg bg-[var(--tix-tint)] p-3 text-sm font-medium text-[var(--tix-success)]"
-          >
-            Password updated. Other devices have been signed out.
-          </p>
-        )}
-        <Field
-          label="Current password"
-          type="password"
-          autoComplete="current-password"
-          value={current}
-          onChange={(e) => setCurrent(e.target.value)}
-        />
-        <Field
-          label="New password"
-          type="password"
-          autoComplete="new-password"
-          value={next}
-          onChange={(e) => setNext(e.target.value)}
-        />
-        <Field
-          label="Confirm new password"
-          type="password"
-          autoComplete="new-password"
-          value={confirm}
-          onChange={(e) => setConfirm(e.target.value)}
-        />
-        <Button type="submit" disabled={mutation.isPending}>
-          {mutation.isPending ? 'Updating…' : 'Change password'}
-        </Button>
-      </form>
+          {(problem || mutation.isError) && (
+            <p
+              role="alert"
+              className="rounded-lg bg-[var(--tix-error-bg)] p-3 text-sm text-[var(--tix-error)]"
+            >
+              {problem ?? errorMessage(mutation.error)}
+            </p>
+          )}
+          {done && (
+            <p
+              role="status"
+              className="rounded-lg bg-[var(--tix-tint)] p-3 text-sm font-medium text-[var(--tix-success)]"
+            >
+              Password updated. Other devices have been signed out.
+            </p>
+          )}
+          <Field
+            label="Current password"
+            type="password"
+            autoComplete="current-password"
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+          />
+          <Field
+            label="New password"
+            type="password"
+            autoComplete="new-password"
+            value={next}
+            onChange={(e) => setNext(e.target.value)}
+          />
+          <Field
+            label="Confirm new password"
+            type="password"
+            autoComplete="new-password"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+          />
+          <Button type="submit" disabled={mutation.isPending}>
+            {mutation.isPending ? 'Updating…' : 'Change password'}
+          </Button>
+        </form>
+      )}
     </div>
   );
 }

@@ -40,7 +40,15 @@ describe('ProfilePage', () => {
     vi.mocked(fetch).mockResolvedValue(
       json({
         accessToken: 'tok-new',
-        user: { id: 'u1', email: 'u@example.com', role: 'CUSTOMER' },
+        user: {
+          id: 'u1',
+          email: 'u@example.com',
+          role: 'CUSTOMER',
+          name: null,
+          emailVerified: true,
+          hasPassword: true,
+          googleLinked: false,
+        },
       }),
     );
     const user = userEvent.setup();
@@ -218,5 +226,52 @@ describe('ProfilePage personalisation', () => {
     await user.click(screen.getByRole('button', { name: /reset personalisation/i }));
     expect(window.localStorage.getItem('tixcraft:prefs:u1')).toBeNull();
     expect(await screen.findByText(/0 interests/i)).toBeInTheDocument();
+  });
+});
+
+describe('verification and Google status on the account page', () => {
+  beforeEach(() =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(json({ message: 'ok', url: 'about:blank#g' })),
+    ),
+  );
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('shows Verified for a verified account and no resend button', () => {
+    seedSession('CUSTOMER');
+    renderApp(<ProfilePage />);
+    expect(screen.getByText('Verified')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /send verification email/i })).toBeNull();
+  });
+
+  it('offers a verification email to an unverified account', async () => {
+    seedSession('CUSTOMER', null, { emailVerified: false });
+    const user = userEvent.setup();
+    renderApp(<ProfilePage />);
+    await user.click(screen.getByRole('button', { name: /send verification email/i }));
+    await waitFor(() => expect(calls('/auth/resend-verification')).toHaveLength(1));
+    expect(JSON.parse(String(calls('/auth/resend-verification')[0]?.[1]?.body))).toEqual({
+      email: 'u@example.com',
+    });
+  });
+
+  it('a Google-only account has no change-password form', () => {
+    seedSession('CUSTOMER', null, { hasPassword: false, googleLinked: true });
+    renderApp(<ProfilePage />);
+    expect(screen.queryByRole('form', { name: 'Change password' })).toBeNull();
+    expect(screen.getByText(/signs in with Google and has no password/i)).toBeInTheDocument();
+    expect(screen.getByText('Linked')).toBeInTheDocument();
+  });
+
+  it('linking Google asks the API for the consent URL while signed in', async () => {
+    seedSession('CUSTOMER');
+    const user = userEvent.setup();
+    renderApp(<ProfilePage />);
+    await user.click(screen.getByRole('button', { name: /link google account/i }));
+    await waitFor(() => expect(calls('/auth/google/link')).toHaveLength(1));
+    expect(new Headers(calls('/auth/google/link')[0]?.[1]?.headers).get('Authorization')).toBe(
+      'Bearer tok-123',
+    );
   });
 });

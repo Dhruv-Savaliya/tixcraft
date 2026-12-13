@@ -10,7 +10,7 @@ async function register(page: Page, email: string) {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page).toHaveURL(/\/login/);
+  await expect(page).toHaveURL(/\/check-inbox/);
 }
 
 async function logIn(page: Page, email: string, password = PASSWORD) {

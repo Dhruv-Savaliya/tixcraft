@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import type { LoginResponse } from '@tixcraft/contracts';
+import type { LoginResponse, UserSummary } from '@tixcraft/contracts';
 import { AuthProvider } from '@/lib/auth';
 
 export { push, pathname, search } from './router-mock';
@@ -9,7 +9,11 @@ export { push, pathname, search } from './router-mock';
 let seeded: LoginResponse | null = null;
 
 /** Pre-seeds the in-memory session so tests skip the on-load /auth/refresh call. */
-export function seedSession(role: 'CUSTOMER' | 'ADMIN' | null, name: string | null = null) {
+export function seedSession(
+  role: 'CUSTOMER' | 'ADMIN' | null,
+  name: string | null = null,
+  flags: Partial<Pick<UserSummary, 'emailVerified' | 'hasPassword' | 'googleLinked'>> = {},
+) {
   seeded = role
     ? {
         accessToken: 'tok-123',
@@ -21,6 +25,7 @@ export function seedSession(role: 'CUSTOMER' | 'ADMIN' | null, name: string | nu
           emailVerified: true,
           hasPassword: true,
           googleLinked: false,
+          ...flags,
         },
       }
     : null;

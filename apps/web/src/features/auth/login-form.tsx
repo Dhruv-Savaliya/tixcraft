@@ -47,17 +47,17 @@ export function LoginForm() {
             Password updated. Log in with your new password.
           </p>
         )}
-        {problem && (
-          <p
-            role="alert"
-            className="rounded-lg bg-[var(--tix-error-bg)] p-3 text-sm text-[var(--tix-error)]"
-          >
-            {problem}
-          </p>
-        )}
         <GoogleButton />
         <OrDivider />
         <form onSubmit={onSubmit} className="space-y-4" noValidate>
+          {problem && (
+            <p
+              role="alert"
+              className="rounded-lg bg-[var(--tix-error-bg)] p-3 text-sm text-[var(--tix-error)]"
+            >
+              {problem}
+            </p>
+          )}
           <Field
             label="Email"
             type="email"
