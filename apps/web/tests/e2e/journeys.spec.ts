@@ -38,8 +38,11 @@ test.describe('Customer access and sessions', () => {
   const email = `journey-${runId}@example.com`;
 
   test('guards pages, registers, logs in, survives a reload and logs out', async ({ page }) => {
-    await test.step('anonymous visitors are sent to log in', async () => {
+    await test.step('visitors can browse public events but protected pages send them to log in', async () => {
       await page.goto('/events');
+      await expect(page.getByRole('heading', { level: 1, name: 'Upcoming events' })).toBeVisible();
+      await expect(page.getByText(/browsing as a guest/i)).toBeVisible();
+      await page.goto('/bookings');
       await expect(page).toHaveURL(/\/login/);
     });
 
@@ -65,7 +68,7 @@ test.describe('Customer access and sessions', () => {
       await page.goto('/events');
       await page.getByRole('button', { name: 'Log out' }).click();
       await expect(page).toHaveURL(/\/login/);
-      await page.goto('/events');
+      await page.goto('/bookings');
       await expect(page).toHaveURL(/\/login/);
     });
   });
