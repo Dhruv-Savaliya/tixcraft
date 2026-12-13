@@ -330,6 +330,8 @@ The integration and browser suites run in CI because the author's machine has no
 - Deployed (Vercel + Render + Supabase) and browser-tested on the live domain; no load test, so no throughput claim.
 - Email verification, password reset and Google sign-in are implemented and tested with mocked providers. Real Brevo delivery and the Google consent screen need the deployed credentials and are verified by hand (see the test report).
 - Saved events and interests are stored per browser, not per account (no table by design); they do not follow a user to another device. Rails such as "Picked for you" use the first loaded page of events.
+- `GET /api/public/events` is unauthenticated and not rate limited. Abuse is bounded by `limit` (max 100) and keyset paging. A per-IP limit was not added on purpose: Render sees every Vercel visitor as one IP, so it would throttle all visitors together. A real fix needs a `trust proxy` backend change.
+- Production currently has no upcoming events until an admin creates some, so the public landing shows an empty state.
 - Countdowns use the browser clock; the server decides at booking time.
 - Not built: CSP has no `script-src`.
 - Migrations are not automatic on Render unless the build command ends with `pnpm db:migrate`. Apply additive migrations before API code that reads the new column goes live (a missed `users.name` migration caused ~12 minutes of 500s on login and registration on 13 Dec; fixed by running `prisma migrate deploy`).
