@@ -7,6 +7,9 @@ export function TicketPreview() {
     >
       <div className="space-y-5 p-6">
         <div>
+          <p className="mb-2 text-xs font-semibold tracking-wide text-[var(--tix-primary)] uppercase">
+            Sample ticket
+          </p>
           <p className="text-sm text-[var(--tix-muted)]">Conference · Ahmedabad</p>
           <p
             className="mt-1 text-2xl leading-tight font-semibold"
