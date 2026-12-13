@@ -91,7 +91,7 @@ export function HealthStatusCard() {
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <div className="rounded-xl border border-[var(--tix-border)] bg-[var(--tix-bg)] p-4">
           <div className="flex items-center gap-2 text-sm font-medium">
-            <Activity className="h-4 w-4 text-[var(--tix-primary)]" aria-hidden="true" />
+            <Activity className="h-4 w-4 text-[var(--tix-primary-text)]" aria-hidden="true" />
             <span>GET /api/health</span>
           </div>
           <pre className="mt-2 overflow-x-auto text-xs text-[var(--tix-muted)]">
@@ -101,7 +101,7 @@ export function HealthStatusCard() {
 
         <div className="rounded-xl border border-[var(--tix-border)] bg-[var(--tix-bg)] p-4">
           <div className="flex items-center gap-2 text-sm font-medium">
-            <Database className="h-4 w-4 text-[var(--tix-primary)]" aria-hidden="true" />
+            <Database className="h-4 w-4 text-[var(--tix-primary-text)]" aria-hidden="true" />
             <span>GET /api/health/ready</span>
           </div>
           {data.readiness.ok ? (

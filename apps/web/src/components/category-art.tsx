@@ -10,7 +10,7 @@ function hash(text: string): number {
 
 /** Hand-picked hues for common categories; anything else is derived from its name. */
 const HUES: Record<string, number> = {
-  music: 262,
+  music: 72,
   conference: 215,
   sports: 150,
   comedy: 25,
@@ -49,7 +49,7 @@ export function CategoryArt({
       data-category-art={key}
       className={cn('relative overflow-hidden', className)}
       style={{
-        background: `linear-gradient(${angle}deg, hsl(${hue} 55% 34%), hsl(${(hue + 45) % 360} 60% 20%))`,
+        background: `linear-gradient(${angle}deg, hsl(${hue} 45% 26%), hsl(${(hue + 30) % 360} 50% 12%))`,
       }}
     >
       <svg className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice">

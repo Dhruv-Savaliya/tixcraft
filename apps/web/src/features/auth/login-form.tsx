@@ -15,7 +15,7 @@ import { AuthLayout } from './auth-layout';
 import { loginErrorMessage } from './auth-messages';
 import { GoogleButton, OrDivider } from './google-button';
 
-const linkClass = 'font-medium text-[var(--tix-primary)] underline underline-offset-4';
+const linkClass = 'font-medium text-[var(--tix-primary-text)] underline underline-offset-4';
 
 export function LoginForm() {
   const router = useRouter();

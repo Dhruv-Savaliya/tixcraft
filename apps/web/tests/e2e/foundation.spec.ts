@@ -7,7 +7,7 @@ test.describe('Tixcraft home', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
 
-    await expect(page.getByRole('heading', { level: 1, name: /find an event/i })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /don't just watch/i })).toBeVisible();
     await expect(page.getByText('Engineered for experiences.').first()).toBeVisible();
     await expect(page.getByRole('heading', { name: /frequently asked questions/i })).toBeVisible();
 

@@ -34,7 +34,7 @@ export function PasswordField({ label, error, className, ...props }: PasswordFie
           type="button"
           aria-pressed={visible}
           onClick={() => setVisible((v) => !v)}
-          className="absolute inset-y-0 right-0 min-w-14 rounded-r-lg px-3 text-sm font-medium text-[var(--tix-primary)] hover:bg-[var(--tix-tint)]"
+          className="absolute inset-y-0 right-0 min-w-14 rounded-r-lg px-3 text-sm font-medium text-[var(--tix-primary-text)] hover:bg-[var(--tix-tint)]"
         >
           {visible ? 'Hide' : 'Show'}
         </button>
@@ -57,7 +57,7 @@ export function PasswordRules({ value }: { value: string }) {
         <li
           key={rule.label}
           data-met={rule.met}
-          className={rule.met ? 'text-[var(--tix-primary)]' : 'text-[var(--tix-muted)]'}
+          className={rule.met ? 'text-[var(--tix-primary-text)]' : 'text-[var(--tix-muted)]'}
         >
           <span aria-hidden="true">{rule.met ? '✓ ' : '○ '}</span>
           {rule.label}

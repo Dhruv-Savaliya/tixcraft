@@ -36,7 +36,7 @@ export function TicketDialog({ booking, onClose }: TicketDialogProps) {
               {cancelled ? 'Cancelled' : 'Confirmed'}
             </StatusBadge>
             {event && !cancelled && (
-              <span className="text-sm font-medium text-[var(--tix-primary)]">
+              <span className="text-sm font-medium text-[var(--tix-primary-text)]">
                 {timeUntil(event.startsAt, now)}
               </span>
             )}

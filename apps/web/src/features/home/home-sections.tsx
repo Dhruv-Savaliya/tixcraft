@@ -42,7 +42,7 @@ export function HomeSections() {
             <li key={title} className="p-6">
               <span
                 aria-hidden="true"
-                className="text-4xl font-semibold text-[var(--tix-primary)]"
+                className="text-4xl font-semibold text-[var(--tix-primary-text)]"
                 style={{ fontFamily: 'var(--tix-font-display)' }}
               >
                 {i + 1}

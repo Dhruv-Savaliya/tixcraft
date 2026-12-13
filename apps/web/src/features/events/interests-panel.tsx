@@ -25,7 +25,7 @@ export function InterestsPanel({
 
   return (
     <details className="group rounded-2xl border border-[var(--tix-border)] bg-[var(--tix-surface)] px-4 py-1">
-      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-[var(--tix-primary)] marker:content-none">
+      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-[var(--tix-primary-text)] marker:content-none">
         Tailor my picks{chosen.length > 0 ? ` (${chosen.length})` : ''}
       </summary>
       <div className="space-y-3 pb-4">
@@ -46,7 +46,7 @@ export function InterestsPanel({
               className={cn(
                 'inline-flex min-h-11 items-center rounded-full border px-4 text-sm capitalize transition-colors',
                 chosen.includes(category)
-                  ? 'border-[var(--tix-primary)] bg-[var(--tix-tint)] font-medium text-[var(--tix-primary)]'
+                  ? 'border-[var(--tix-primary)] bg-[var(--tix-tint)] font-medium text-[var(--tix-primary-text)]'
                   : 'border-[var(--tix-border)] hover:bg-[var(--tix-tint)]',
               )}
             >

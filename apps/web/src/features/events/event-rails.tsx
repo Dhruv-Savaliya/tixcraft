@@ -47,7 +47,7 @@ export function RailCard({ event, now, saved, onOpen, onToggleSave }: RailCardPr
         <CategoryArt category={event.category} variant={event.id} className="h-full" />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-4">
-        <p className="text-xs font-medium text-[var(--tix-primary)]">
+        <p className="text-xs font-medium text-[var(--tix-primary-text)]">
           {timeUntil(event.startsAt, now)} · <span className="capitalize">{event.category}</span>
         </p>
         <h3 className="line-clamp-2 text-base leading-snug font-semibold">{event.name}</h3>

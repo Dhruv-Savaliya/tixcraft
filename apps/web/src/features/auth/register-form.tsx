@@ -79,7 +79,7 @@ export function RegisterForm() {
           Already registered?{' '}
           <Link
             href="/login"
-            className="font-medium text-[var(--tix-primary)] underline underline-offset-4"
+            className="font-medium text-[var(--tix-primary-text)] underline underline-offset-4"
           >
             Log in
           </Link>

@@ -48,7 +48,7 @@ export function TiltTicket({ event }: { event: EventResponse }) {
       >
         <CategoryArt category={event.category} variant={event.id} className="h-28" />
         <div className="space-y-3 p-6">
-          <p className="text-xs font-semibold tracking-wide text-[var(--tix-primary)] uppercase">
+          <p className="text-xs font-semibold tracking-wide text-[var(--tix-primary-text)] uppercase">
             Next up · {timeUntil(event.startsAt, now)}
           </p>
           <p

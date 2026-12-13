@@ -29,7 +29,7 @@ describe('MainNav', () => {
   it('shows visitors Events, About, Log in and Create account, and no system/status item', () => {
     seedSession(null);
     renderApp(<MainNav />);
-    expect(screen.getByRole('link', { name: 'Events' })).toHaveAttribute('href', '/events');
+    expect(screen.getByRole('link', { name: 'Explore events' })).toHaveAttribute('href', '/events');
     expect(screen.getByRole('link', { name: 'About' })).toHaveAttribute('href', '/about');
     expect(screen.getByRole('link', { name: 'Log in' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Create account' })).toBeInTheDocument();

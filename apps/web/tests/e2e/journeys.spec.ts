@@ -281,7 +281,7 @@ test.describe('Account settings', () => {
     });
 
     await test.step('the other device is signed out, the old password fails and the new one works', async () => {
-      await otherDevice.reload();
+      await otherDevice.goto('/bookings');
       await expect(otherDevice).toHaveURL(/\/login/);
 
       await logIn(otherDevice, email, NEW_PASSWORD);

@@ -66,7 +66,7 @@ export function VerifyEmail() {
         {(!token || mutation.isError) && (
           <p className="text-sm text-[var(--tix-muted)]">
             Log in and open your account page to get a fresh verification link, or{' '}
-            <Link href="/login" className="font-medium text-[var(--tix-primary)] underline">
+            <Link href="/login" className="font-medium text-[var(--tix-primary-text)] underline">
               log in
             </Link>
             .

@@ -7,7 +7,7 @@ export function TicketPreview() {
     >
       <div className="space-y-5 p-6">
         <div>
-          <p className="mb-2 text-xs font-semibold tracking-wide text-[var(--tix-primary)] uppercase">
+          <p className="mb-2 text-xs font-semibold tracking-wide text-[var(--tix-primary-text)] uppercase">
             Sample ticket
           </p>
           <p className="text-sm text-[var(--tix-muted)]">Conference · Ahmedabad</p>
@@ -31,7 +31,7 @@ export function TicketPreview() {
       </div>
       <div className="tix-tear mx-5" />
       <div className="flex items-center justify-between p-6 pt-5">
-        <span className="rounded-full bg-[var(--tix-tint)] px-3 py-1 text-sm font-medium text-[var(--tix-primary)]">
+        <span className="rounded-full bg-[var(--tix-tint)] px-3 py-1 text-sm font-medium text-[var(--tix-primary-text)]">
           Confirmed
         </span>
         <span className="text-xl font-semibold" style={{ fontFamily: 'var(--tix-font-display)' }}>

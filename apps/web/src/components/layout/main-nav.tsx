@@ -16,7 +16,7 @@ function NavLink({ href, children }: { href: string; children: string }) {
       className={cn(
         'rounded-lg px-3 py-1.5 font-medium transition-colors',
         active
-          ? 'bg-[var(--tix-tint)] text-[var(--tix-primary)]'
+          ? 'bg-[var(--tix-tint)] text-[var(--tix-primary-text)]'
           : 'text-[var(--tix-muted)] hover:bg-[var(--tix-tint)] hover:text-[var(--tix-text)]',
       )}
     >
@@ -25,12 +25,15 @@ function NavLink({ href, children }: { href: string; children: string }) {
   );
 }
 
-export function MainNav() {
+export function MainNav({ className }: { className?: string }) {
   const { user, ready, logout } = useAuth();
   const router = useRouter();
 
   return (
-    <nav aria-label="Primary" className="flex min-h-11 flex-wrap items-center gap-1 text-sm">
+    <nav
+      aria-label="Primary"
+      className={cn('flex min-h-11 flex-wrap items-center gap-1 text-sm', className)}
+    >
       {user ? (
         <>
           <NavLink href="/events">Events</NavLink>
@@ -52,14 +55,14 @@ export function MainNav() {
         </>
       ) : (
         <>
-          <NavLink href="/events">Events</NavLink>
+          <NavLink href="/events">Explore events</NavLink>
           <NavLink href="/about">About</NavLink>
           {ready && (
             <>
               <NavLink href="/login">Log in</NavLink>
               <Link
                 href="/register"
-                className="rounded-lg bg-[var(--tix-primary)] px-3 py-1.5 font-medium text-[var(--tix-on-primary)] transition-colors hover:bg-[var(--tix-primary-hover)]"
+                className="rounded-lg bg-[var(--tix-primary)] px-4 py-2 font-semibold text-[var(--tix-on-primary)] transition-colors hover:bg-[var(--tix-primary-hover)]"
               >
                 Create account
               </Link>

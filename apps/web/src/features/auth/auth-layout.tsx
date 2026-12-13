@@ -20,10 +20,10 @@ export function AuthLayout({ title, intro, children }: AuthLayoutProps) {
       </div>
       <aside
         aria-hidden="true"
-        className="relative hidden min-h-[620px] items-center justify-center overflow-hidden bg-[#130a22] lg:flex"
+        className="relative hidden min-h-[620px] items-center justify-center overflow-hidden bg-[#09090b] lg:flex"
         style={{
           backgroundImage:
-            'radial-gradient(ellipse 60% 55% at 28% 0%, rgba(167,139,250,.55), transparent 70%), radial-gradient(ellipse 55% 50% at 82% 8%, rgba(109,40,217,.6), transparent 70%), conic-gradient(from 200deg at 50% -10%, transparent 0 40%, rgba(255,255,255,.06) 46%, transparent 52% 100%)',
+            'radial-gradient(60% 50% at 70% 20%, rgba(212,250,69,0.18), transparent 70%)',
         }}
       >
         <div className="w-full max-w-sm px-6">

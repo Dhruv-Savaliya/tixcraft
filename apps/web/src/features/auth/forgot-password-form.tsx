@@ -52,7 +52,7 @@ export function ForgotPasswordForm() {
         )}
         <Link
           href="/login"
-          className="inline-block text-sm font-medium text-[var(--tix-primary)] underline underline-offset-4"
+          className="inline-block text-sm font-medium text-[var(--tix-primary-text)] underline underline-offset-4"
         >
           Back to log in
         </Link>

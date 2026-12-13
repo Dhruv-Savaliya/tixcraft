@@ -47,7 +47,7 @@ export function EventCard({ event, onBook, saved = false, onToggleSave }: EventC
 
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex items-start justify-between gap-3">
-          <p className="text-xs font-medium text-[var(--tix-primary)]">
+          <p className="text-xs font-medium text-[var(--tix-primary-text)]">
             {timeUntil(event.startsAt, new Date(now))}
           </p>
           <p className="text-xs text-[var(--tix-muted)]">{event.eventCode}</p>

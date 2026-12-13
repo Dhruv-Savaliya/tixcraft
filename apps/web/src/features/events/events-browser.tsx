@@ -205,7 +205,7 @@ export function EventsBrowser() {
       {guest ? (
         <p className="rounded-xl border border-[var(--tix-border)] bg-[var(--tix-surface)] p-4 text-sm text-[var(--tix-muted)]">
           You are browsing as a guest.{' '}
-          <Link href="/login" className="font-medium text-[var(--tix-primary)] underline">
+          <Link href="/login" className="font-medium text-[var(--tix-primary-text)] underline">
             Log in
           </Link>{' '}
           to search, filter, save events and book.
@@ -237,7 +237,7 @@ export function EventsBrowser() {
             </Button>
           ) : (
             <details className="group">
-              <summary className="inline-flex min-h-10 cursor-pointer items-center rounded-lg px-1 text-sm font-medium text-[var(--tix-primary)] marker:content-none">
+              <summary className="inline-flex min-h-10 cursor-pointer items-center rounded-lg px-1 text-sm font-medium text-[var(--tix-primary-text)] marker:content-none">
                 <span className="group-open:hidden">More filters</span>
                 <span className="hidden group-open:inline">Fewer filters</span>
               </summary>

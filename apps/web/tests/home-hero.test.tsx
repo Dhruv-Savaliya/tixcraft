@@ -16,7 +16,7 @@ describe('HomeHero', () => {
     seedSession(null);
     renderApp(<HomeHero />);
     expect(
-      screen.getByRole('heading', { level: 1, name: /find something worth showing up for/i }),
+      screen.getByRole('heading', { level: 1, name: /don't just watch.*be there/i }),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Explore events' })).toHaveAttribute('href', '/events');
     expect(screen.getByRole('link', { name: /how tixcraft works/i })).toHaveAttribute(

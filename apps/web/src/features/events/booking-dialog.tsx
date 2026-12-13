@@ -86,7 +86,7 @@ export function BookingDialog({ event, seatsKnown = true, onClose, onBooked }: B
               <CalendarClock className="size-4 shrink-0" aria-hidden="true" />
               {formatDateTime(event.startsAt)}
             </p>
-            <p className="text-sm font-medium text-[var(--tix-primary)]">
+            <p className="text-sm font-medium text-[var(--tix-primary-text)]">
               {timeUntil(event.startsAt, now)}
             </p>
           </div>
