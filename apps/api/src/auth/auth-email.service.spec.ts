@@ -14,7 +14,11 @@ function setup() {
   };
   const refreshToken = { create: jest.fn().mockResolvedValue({}), updateMany: jest.fn() };
   const prisma = {
-    client: { user, refreshToken, $transaction: jest.fn((ops: Promise<unknown>[]) => Promise.all(ops)) },
+    client: {
+      user,
+      refreshToken,
+      $transaction: jest.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
+    },
   };
   const tokens = {
     issue: jest.fn().mockResolvedValue('raw-token'),
@@ -56,7 +60,9 @@ describe('registration sends a verification email', () => {
     expect(result).toMatchObject({ email: 'a@b.co', role: 'CUSTOMER', emailVerified: false });
     expect(tokens.issue).toHaveBeenCalledWith('u1', 'VERIFY_EMAIL');
     expect(mail.send.mock.calls[0][0]).toMatchObject({ to: 'a@b.co' });
-    expect(mail.send.mock.calls[0][0].html).toContain('https://app.example/verify-email?token=raw-token');
+    expect(mail.send.mock.calls[0][0].html).toContain(
+      'https://app.example/verify-email?token=raw-token',
+    );
   });
 
   it('still succeeds when the mail provider is down', async () => {

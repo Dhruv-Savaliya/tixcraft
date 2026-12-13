@@ -30,6 +30,26 @@ export class UpdateProfileDto {
   name!: string;
 }
 
+export class TokenDto {
+  @IsString()
+  @MinLength(20)
+  @MaxLength(200)
+  token!: string;
+}
+
+export class EmailOnlyDto {
+  @IsEmail()
+  @MaxLength(254)
+  email!: string;
+}
+
+export class ResetPasswordDto extends TokenDto {
+  @IsString()
+  @MinLength(8)
+  @MaxLength(72)
+  newPassword!: string;
+}
+
 export class LoginDto {
   @IsEmail()
   email!: string;

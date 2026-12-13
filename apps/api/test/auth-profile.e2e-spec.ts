@@ -35,7 +35,14 @@ describe('PATCH /auth/me (e2e, mocked persistence)', () => {
       .send({ name: ' Asha Patel ' })
       .expect(200);
 
-    expect(res.body).toEqual({ id: UUID, email: 'a@b.co', role: 'CUSTOMER', name: 'Asha Patel' });
+    expect(res.body).toMatchObject({
+      id: UUID,
+      email: 'a@b.co',
+      role: 'CUSTOMER',
+      name: 'Asha Patel',
+    });
+    expect(res.body).not.toHaveProperty('passwordHash');
+    expect(res.body).not.toHaveProperty('googleSub');
     expect(user.update.mock.calls[0][0].where).toEqual({ id: UUID });
   });
 

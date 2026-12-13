@@ -12,11 +12,7 @@ export interface BookingMailData {
 }
 
 const esc = (v: string): string =>
-  v
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const inr = (minor: number): string => `₹${(minor / 100).toLocaleString('en-IN')}`;
 const ist = (d: Date): string =>
@@ -48,7 +44,10 @@ export function verifyEmailEmail(appUrl: string, token: string, name: string | n
     html: layout({
       preheader: 'Confirm your email to finish setting up your account.',
       heading: 'Verify your email',
-      body: [esc(greeting(name)), 'Confirm this address to finish setting up your Tixcraft account. The link works for 30 minutes.'],
+      body: [
+        esc(greeting(name)),
+        'Confirm this address to finish setting up your Tixcraft account. The link works for 30 minutes.',
+      ],
       button: { label: 'Verify email', url },
       footnote: 'If you did not create a Tixcraft account, you can ignore this email.',
     }),
@@ -63,7 +62,10 @@ export function resetPasswordEmail(appUrl: string, token: string, name: string |
     html: layout({
       preheader: 'Use this link to choose a new password.',
       heading: 'Reset your password',
-      body: [esc(greeting(name)), 'We received a request to reset your password. The link works for 15 minutes and can be used once. Resetting signs you out on every device.'],
+      body: [
+        esc(greeting(name)),
+        'We received a request to reset your password. The link works for 15 minutes and can be used once. Resetting signs you out on every device.',
+      ],
       button: { label: 'Choose a new password', url },
       footnote: 'If you did not ask for this, ignore this email. Your password stays the same.',
     }),
@@ -78,7 +80,10 @@ export function googleAccountNoticeEmail(appUrl: string): Template {
     html: layout({
       preheader: 'There is no password to reset for this account.',
       heading: 'Sign in with Google',
-      body: ['Someone asked to reset the password for this email, but this account signs in with Google and has no password.', 'Choose Continue with Google on the sign-in page.'],
+      body: [
+        'Someone asked to reset the password for this email, but this account signs in with Google and has no password.',
+        'Choose Continue with Google on the sign-in page.',
+      ],
       button: { label: 'Go to sign in', url },
       footnote: 'If you did not ask for this, you can ignore this email.',
     }),

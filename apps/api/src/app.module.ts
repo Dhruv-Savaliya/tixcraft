@@ -8,6 +8,7 @@ import { ClockModule } from './common/clock/clock';
 import { DatabaseModule } from './database/database.module';
 import { EventsModule } from './events/events.module';
 import { HealthModule } from './health/health.module';
+import { MailModule } from './mail/mail.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { HealthModule } from './health/health.module';
       validate: validateEnv,
     }),
     ClockModule,
+    MailModule,
     DatabaseModule,
     HealthModule,
     AuthModule,

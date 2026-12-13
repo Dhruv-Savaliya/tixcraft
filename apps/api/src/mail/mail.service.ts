@@ -32,7 +32,11 @@ export class MailService {
     try {
       const res = await fetch(BREVO_URL, {
         method: 'POST',
-        headers: { 'api-key': apiKey, 'content-type': 'application/json', accept: 'application/json' },
+        headers: {
+          'api-key': apiKey,
+          'content-type': 'application/json',
+          accept: 'application/json',
+        },
         body: JSON.stringify({
           sender: {
             name: this.config.get('MAIL_FROM_NAME', { infer: true }),

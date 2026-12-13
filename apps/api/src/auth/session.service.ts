@@ -5,6 +5,7 @@ import type { UserSummary } from '@tixcraft/contracts';
 import { CLOCK, type Clock } from '../common/clock/clock';
 import { AppException } from '../common/errors/app.exception';
 import { PrismaService } from '../database/prisma.service';
+import { toUserSummary } from './user-summary';
 
 export const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -62,8 +63,7 @@ export class SessionService {
       await this.revokeFamily(record.familyId, now);
       throw unauthenticated();
     }
-    const { id, email, role, name } = record.user;
-    return this.issue({ id, email, role, name: name ?? null }, record.familyId);
+    return this.issue(toUserSummary(record.user), record.familyId);
   }
 
   async end(rawToken: string): Promise<void> {

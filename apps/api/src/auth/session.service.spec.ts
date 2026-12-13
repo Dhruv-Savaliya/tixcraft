@@ -12,7 +12,13 @@ type TokenRow = {
   tokenHash: string;
   expiresAt: Date;
   revokedAt: Date | null;
-  user: { id: string; email: string; role: 'CUSTOMER' | 'ADMIN'; name?: string | null };
+  user: {
+    id: string;
+    email: string;
+    role: 'CUSTOMER' | 'ADMIN';
+    name?: string | null;
+    passwordHash?: string | null;
+  };
 };
 
 function setup(rows: TokenRow[] = []) {
@@ -40,7 +46,15 @@ function setup(rows: TokenRow[] = []) {
   return { service, refreshToken, jwt, rows };
 }
 
-const user = { id: 'u1', email: 'a@b.co', role: 'CUSTOMER' as const, name: null };
+const user = {
+  id: 'u1',
+  email: 'a@b.co',
+  role: 'CUSTOMER' as const,
+  name: null,
+  emailVerified: false,
+  hasPassword: true,
+  googleLinked: false,
+};
 
 function storedRow(raw: string, overrides: Partial<TokenRow> = {}): TokenRow {
   return {
@@ -50,7 +64,7 @@ function storedRow(raw: string, overrides: Partial<TokenRow> = {}): TokenRow {
     tokenHash: sha256(raw),
     expiresAt: new Date(NOW.getTime() + 60_000),
     revokedAt: null,
-    user,
+    user: { id: 'u1', email: 'a@b.co', role: 'CUSTOMER', name: null, passwordHash: 'h' },
     ...overrides,
   };
 }

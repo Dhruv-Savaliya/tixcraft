@@ -24,7 +24,21 @@ function setup() {
   };
   const jwt = new JwtService({ secret: 'x'.repeat(32), signOptions: { expiresIn: '15m' } });
   const sessions = new SessionService(prisma as never, jwt, () => new Date());
-  const service = new AuthService(prisma as never, sessions);
+  const tokens = {
+    issue: jest.fn().mockResolvedValue('t'),
+    consume: jest.fn(),
+    recentlyIssued: jest.fn(),
+  };
+  const mail = { send: jest.fn().mockResolvedValue(true) };
+  const config = { get: () => 'https://app.example' };
+  const service = new AuthService(
+    prisma as never,
+    sessions,
+    tokens as never,
+    mail as never,
+    config as never,
+    () => new Date(),
+  );
   return { service, user, refreshToken, jwt };
 }
 
@@ -37,7 +51,15 @@ describe('AuthService.register', () => {
 
     const result = await service.register('  Alice@Example.COM ', 'Secret123!');
 
-    expect(result).toEqual({ id: 'u1', email: 'alice@example.com', role: 'CUSTOMER', name: null });
+    expect(result).toEqual({
+      id: 'u1',
+      email: 'alice@example.com',
+      role: 'CUSTOMER',
+      name: null,
+      emailVerified: false,
+      hasPassword: true,
+      googleLinked: false,
+    });
     const data = user.create.mock.calls[0][0].data;
     expect(data.role).toBe('CUSTOMER');
     expect(data.passwordHash).not.toBe('Secret123!');
@@ -74,7 +96,15 @@ describe('AuthService.login', () => {
 
     const result = await service.login('A@B.co', 'Secret123!');
 
-    expect(result.user).toEqual({ id: 'u1', email: 'a@b.co', role: 'ADMIN', name: null });
+    expect(result.user).toEqual({
+      id: 'u1',
+      email: 'a@b.co',
+      role: 'ADMIN',
+      name: null,
+      emailVerified: false,
+      hasPassword: true,
+      googleLinked: false,
+    });
     const payload = await jwt.verifyAsync<{ sub: string; role: string }>(result.accessToken);
     expect(payload).toMatchObject({ sub: 'u1', role: 'ADMIN' });
   });
@@ -128,7 +158,15 @@ describe('AuthService.changePassword', () => {
       where: { userId: 'u1', revokedAt: null },
       data: { revokedAt: expect.any(Date) },
     });
-    expect(session.user).toEqual({ id: 'u1', email: 'a@b.co', role: 'CUSTOMER', name: null });
+    expect(session.user).toEqual({
+      id: 'u1',
+      email: 'a@b.co',
+      role: 'CUSTOMER',
+      name: null,
+      emailVerified: false,
+      hasPassword: true,
+      googleLinked: false,
+    });
     expect(typeof session.refreshToken).toBe('string');
   });
 
@@ -166,7 +204,8 @@ describe('AuthService.updateProfile', () => {
     const result = await service.updateProfile('u1', '  Asha Patel  ');
 
     expect(user.update).toHaveBeenCalledWith({ where: { id: 'u1' }, data: { name: 'Asha Patel' } });
-    expect(result).toEqual({ ...row, name: 'Asha Patel' });
+    expect(result).toMatchObject({ id: 'u1', email: 'a@b.co', name: 'Asha Patel' });
+    expect(result).not.toHaveProperty('passwordHash');
   });
 
   it('stores null when the name is cleared or only whitespace', async () => {

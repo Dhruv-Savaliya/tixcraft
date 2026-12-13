@@ -5,6 +5,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import type { AppEnv } from '../config/env';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { EmailTokenService } from './email-token.service';
 import { OriginGuard } from './origin.guard';
 import { SessionService } from './session.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
@@ -35,7 +36,14 @@ import { RolesGuard } from './roles.guard';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, SessionService, OriginGuard, JwtAuthGuard, RolesGuard],
+  providers: [
+    AuthService,
+    EmailTokenService,
+    SessionService,
+    OriginGuard,
+    JwtAuthGuard,
+    RolesGuard,
+  ],
   exports: [JwtModule, JwtAuthGuard, RolesGuard],
 })
 export class AuthModule {}

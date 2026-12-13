@@ -25,6 +25,11 @@ export interface UserSummary {
   role: UserRole;
   /** Optional display name chosen on the account page. */
   name: string | null;
+  /** True once the inbox was proven (verification link, reset link or Google). */
+  emailVerified: boolean;
+  /** False for accounts created with Google that never set a password. */
+  hasPassword: boolean;
+  googleLinked: boolean;
 }
 
 export interface LoginResponse {

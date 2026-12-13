@@ -5,7 +5,15 @@ import type { LoginResponse, UserSummary } from '@tixcraft/contracts';
 import type { Request, Response } from 'express';
 import { AppException } from '../common/errors/app.exception';
 import type { AuthenticatedUser } from './auth.types';
-import { ChangePasswordDto, LoginDto, RegisterDto, UpdateProfileDto } from './auth.dto';
+import {
+  ChangePasswordDto,
+  EmailOnlyDto,
+  LoginDto,
+  RegisterDto,
+  ResetPasswordDto,
+  TokenDto,
+  UpdateProfileDto,
+} from './auth.dto';
 import { AuthService } from './auth.service';
 import { CurrentUser } from './current-user.decorator';
 import { JwtAuthGuard } from './jwt-auth.guard';
@@ -34,6 +42,33 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<LoginResponse> {
     return this.respond(res, await this.auth.login(dto.email, dto.password));
+  }
+
+  @Post('verify-email')
+  @HttpCode(200)
+  verifyEmail(@Body() dto: TokenDto): Promise<{ verified: true }> {
+    return this.auth.verifyEmail(dto.token);
+  }
+
+  @Post('resend-verification')
+  @HttpCode(200)
+  async resendVerification(@Body() dto: EmailOnlyDto): Promise<{ message: string }> {
+    await this.auth.resendVerification(dto.email);
+    return { message: 'If that account needs verification, a new link is on its way.' };
+  }
+
+  @Post('forgot-password')
+  @HttpCode(200)
+  async forgotPassword(@Body() dto: EmailOnlyDto): Promise<{ message: string }> {
+    await this.auth.forgotPassword(dto.email);
+    return { message: 'If that email has an account, a reset link is on its way.' };
+  }
+
+  @Post('reset-password')
+  @HttpCode(200)
+  async resetPassword(@Body() dto: ResetPasswordDto): Promise<{ message: string }> {
+    await this.auth.resetPassword(dto.token, dto.newPassword);
+    return { message: 'Password updated. Sign in with your new password.' };
   }
 
   @Patch('me')

@@ -72,7 +72,14 @@ describe('Auth sessions (e2e, mocked persistence)', () => {
       .set('Cookie', `${COOKIE}=old-token`)
       .expect(200);
 
-    expect(res.body.user).toEqual({ id: 'u1', email: 'a@b.co', role: 'CUSTOMER', name: null });
+    expect(res.body.user).toMatchObject({
+      id: 'u1',
+      email: 'a@b.co',
+      role: 'CUSTOMER',
+      name: null,
+    });
+    expect(res.body.user).not.toHaveProperty('passwordHash');
+    expect(res.body.user).not.toHaveProperty('googleSub');
     expect(typeof res.body.accessToken).toBe('string');
     expect(cookieOf(res)).not.toContain('old-token');
     expect(cookieOf(res)).toMatch(/HttpOnly/i);

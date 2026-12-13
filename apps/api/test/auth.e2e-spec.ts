@@ -25,7 +25,9 @@ describe('Auth API (e2e, mocked persistence)', () => {
       .send({ email: 'a@b.co', password: 'Secret123!' })
       .expect(201);
 
-    expect(res.body).toEqual({ id: 'u1', email: 'a@b.co', role: 'CUSTOMER', name: null });
+    expect(res.body).toMatchObject({ id: 'u1', email: 'a@b.co', role: 'CUSTOMER', name: null });
+    expect(res.body).not.toHaveProperty('passwordHash');
+    expect(res.body).not.toHaveProperty('googleSub');
   });
 
   it('rejects role injection on register with 400 and never writes', async () => {
