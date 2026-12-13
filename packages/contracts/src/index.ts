@@ -60,3 +60,14 @@ export interface BookingResponse {
   cancelledAt: string | null;
   event?: BookingEventSummary;
 }
+
+/** Aggregates for the admin dashboard, computed from the database on every request. */
+export interface AdminStatsResponse {
+  events: { total: number; upcoming: number; soldOut: number };
+  bookings: { confirmed: number; cancelled: number };
+  /** Tickets in confirmed bookings. */
+  ticketsSold: number;
+  /** Sum of booking totals for confirmed bookings, in INR paise. */
+  revenueMinor: number;
+  customers: number;
+}
