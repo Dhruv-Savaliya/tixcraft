@@ -77,4 +77,14 @@ describe('AuthService.login', () => {
       response: { code: 'UNAUTHENTICATED', message: 'Invalid email or password' },
     });
   });
+
+  it('still compares against a dummy hash for an unknown email, so timing does not reveal accounts', async () => {
+    const { service } = await seeded();
+    const compare = jest.spyOn(bcrypt, 'compare');
+
+    await expect(service.login('zzz@b.co', 'Secret123!')).rejects.toMatchObject({ status: 401 });
+
+    expect(compare).toHaveBeenCalledTimes(1);
+    compare.mockRestore();
+  });
 });
