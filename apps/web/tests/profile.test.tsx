@@ -116,6 +116,54 @@ describe('ProfilePage', () => {
   });
 });
 
+describe('ProfilePage display name', () => {
+  beforeEach(() => {
+    seedSession('CUSTOMER');
+    vi.stubGlobal('fetch', vi.fn());
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('saves the name with the bearer token and confirms it', async () => {
+    vi.mocked(fetch).mockImplementation(async () =>
+      json({ id: 'u1', email: 'u@example.com', role: 'CUSTOMER', name: 'Asha Patel' }),
+    );
+    const user = userEvent.setup();
+    renderApp(<ProfilePage />);
+
+    await user.type(screen.getByLabelText('Display name'), 'Asha Patel');
+    await user.click(screen.getByRole('button', { name: /save name/i }));
+
+    expect(await screen.findByText(/name saved/i)).toBeInTheDocument();
+    const [url, init] = calls('/auth/me')[0] ?? [];
+    expect(String(url)).toMatch(/\/auth\/me$/);
+    expect(init?.method).toBe('PATCH');
+    expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer tok-123');
+    expect(JSON.parse(String(init?.body))).toEqual({ name: 'Asha Patel' });
+    expect(screen.getByLabelText('Display name')).toHaveValue('Asha Patel');
+  });
+
+  it('starts with the saved name filled in', () => {
+    vi.unstubAllGlobals();
+    vi.stubGlobal('fetch', vi.fn());
+    seedSession('CUSTOMER', 'Existing Name');
+    renderApp(<ProfilePage />);
+    expect(screen.getByLabelText('Display name')).toHaveValue('Existing Name');
+  });
+
+  it('shows the API message when saving fails', async () => {
+    vi.mocked(fetch).mockImplementation(async () =>
+      apiError(400, 'VALIDATION_ERROR', 'name must be shorter than or equal to 80 characters'),
+    );
+    const user = userEvent.setup();
+    renderApp(<ProfilePage />);
+
+    await user.type(screen.getByLabelText('Display name'), 'x');
+    await user.click(screen.getByRole('button', { name: /save name/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/shorter than or equal to 80/);
+  });
+});
+
 describe('Account link in the main navigation', () => {
   it('appears for signed-in users and points to /profile', () => {
     seedSession('CUSTOMER');
