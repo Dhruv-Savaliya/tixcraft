@@ -309,13 +309,13 @@ Design reasoning, hypotheses and rejected alternatives: [docs/10](docs/10-produc
 
 ## Test Report
 
-Features were written test-first: a `test(...)` commit that fails, then the `feat(...)` commit that makes it pass (`git log` shows 28 `test` and 36 `feat/fix/refactor` commits at the time of writing). The full report with commands and what each suite proves is in [reports/test-report-2026-12-13.md](reports/test-report-2026-12-13.md). Results are measured, not estimated.
+Features were written test-first: a `test(...)` commit that fails, then the `feat(...)` commit that makes it pass (see `git log`: each behaviour has a `test(...)` commit followed by its `feat/fix(...)` commit). The full report with commands and what each suite proves is in [reports/test-report-2026-12-13.md](reports/test-report-2026-12-13.md). Results are measured, not estimated.
 
 | Suite                                        | Command                                 | Result                                                              |
 | -------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------- |
 | API unit (Jest, mocked persistence)          | `pnpm --filter @tixcraft/api test:unit` | 107 passed                                                          |
 | API HTTP e2e (Supertest, mocked persistence) | `pnpm --filter @tixcraft/api test:e2e`  | 77 passed                                                           |
-| Web unit/component (Vitest + RTL)            | `pnpm --filter @tixcraft/web test:unit` | 174 passed (31 files)                                               |
+| Web unit/component (Vitest + RTL)            | `pnpm --filter @tixcraft/web test:unit` | 211 passed (33 files)                                               |
 | PostgreSQL integration (real DB)             | `pnpm test:integration`                 | Passes in GitHub Actions (PostgreSQL 16); needs `TEST_DATABASE_URL` |
 | Browser journeys (Playwright, real stack)    | `pnpm --filter @tixcraft/web test:e2e`  | 6 journeys; 5 passed against production                             |     |
 

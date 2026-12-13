@@ -73,12 +73,12 @@ A fresh `git clone` of `main` into an empty folder, then the steps above: instal
 
 Measured locally on the final working tree:
 
-| Suite                                                | Result                                      |
-| ---------------------------------------------------- | ------------------------------------------- |
-| API unit                                             | 107 passed (12 suites), unchanged           |
-| API HTTP e2e                                         | 77 passed (11 suites), unchanged            |
-| Web unit/component                                   | **174 passed**, 31 files (was 136; +38 new) |
-| `pnpm lint`, `pnpm format:check`, web `tsc --noEmit` | Passed                                      |
+| Suite                                                | Result                                                                                                |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| API unit                                             | 107 passed (12 suites), unchanged                                                                     |
+| API HTTP e2e                                         | 77 passed (11 suites), unchanged                                                                      |
+| Web unit/component                                   | **211 passed**, 33 files (was 136; +75 new, including the evening public-discovery and redesign work) |
+| `pnpm lint`, `pnpm format:check`, web `tsc --noEmit` | Passed                                                                                                |
 
 New red-then-green tests: `discovery.test.ts` and `preferences.test.ts` (weekend window in IST, countdown, `startsAt <= now`, deterministic recommendations, per-user storage, reset, corrupt storage), `discovery-ui.test.tsx` (quick filters send the right API params, category chips, picks, saved, recent, reset), `booking-confidence.test.tsx` (everything shown before confirm, no "held" claims, one POST on double click, unknown-outcome handling with no retry, retry kept after a definite rejection), ticket status/countdown/honesty, landing strip (visitors trigger no protected call), profile reset. The RED runs were observed failing before each implementation commit (10 of 14 failed in the largest batch; the 4 passing were regression guards).
 
