@@ -1,6 +1,6 @@
 # AI session history
 
-Original AI session logs for this assessment, kept as exported. Nothing is summarised, reordered or converted.
+Original AI session logs for this assessment. Nothing is summarised, reordered or converted; only the redactions listed below were applied. Session 02 was exported on 13 Dec 2026 afternoon, so work after that is not in it.
 
 | File | What it is |
 | --- | --- |
@@ -15,6 +15,7 @@ Only what the assessment allows was replaced, with a visible marker:
 - Credentials (database password and connection strings, secret values from the local `.env`): `[REDACTED_CREDENTIAL]`
 - Personal email address: `[REDACTED_EMAIL]`
 - Local machine paths: `<home>`, `<repo>`, `<workspace>`
+- Embedded screenshot image data (base64, about 18 MB, not prompt text): `[image data omitted]`
 
 Every line of each `.jsonl` file is still valid JSON after redaction.
 
