@@ -34,13 +34,20 @@ export function HomeSections() {
         <h2 id="how-heading" className="text-3xl font-semibold">
           How it works
         </h2>
-        <ol aria-label="How it works" className="grid gap-4 sm:grid-cols-3">
-          {STEPS.map(({ title, text }) => (
-            <li
-              key={title}
-              className="tix-ticket rounded-xl border border-[var(--tix-border)] bg-[var(--tix-surface)] p-5"
-            >
-              <h3 className="text-lg font-semibold">{title}</h3>
+        <ol
+          aria-label="How it works"
+          className="tix-ticket grid sm:grid-cols-3 sm:divide-x sm:divide-dashed sm:divide-[var(--tix-border)]"
+        >
+          {STEPS.map(({ title, text }, i) => (
+            <li key={title} className="p-6">
+              <span
+                aria-hidden="true"
+                className="text-4xl font-semibold text-[var(--tix-primary)]"
+                style={{ fontFamily: 'var(--tix-font-display)' }}
+              >
+                {i + 1}
+              </span>
+              <h3 className="mt-2 text-lg font-semibold">{title}</h3>
               <p className="mt-2 text-[var(--tix-muted)]">{text}</p>
             </li>
           ))}
@@ -51,11 +58,11 @@ export function HomeSections() {
         <h2 id="rules-heading" className="text-3xl font-semibold">
           Built to be fair
         </h2>
-        <dl className="grid gap-4 sm:grid-cols-3">
+        <dl className="divide-y divide-[var(--tix-border)] border-y border-[var(--tix-border)]">
           {RULES.map(({ title, text }) => (
-            <div key={title} className="rounded-xl bg-[var(--tix-tint)] p-5">
+            <div key={title} className="grid gap-1 py-4 sm:grid-cols-[14rem_1fr] sm:gap-8">
               <dt className="font-semibold">{title}</dt>
-              <dd className="mt-2 text-[var(--tix-muted)]">{text}</dd>
+              <dd className="max-w-prose text-[var(--tix-muted)]">{text}</dd>
             </div>
           ))}
         </dl>

@@ -19,7 +19,7 @@ export function AppShell({ children }: AppShellProps) {
         Skip to content
       </a>
       <header className="sticky top-0 z-30 border-b border-[var(--tix-border)] bg-[var(--tix-surface)]/90 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
           <Link
             href="/"
             className="flex items-center gap-2.5 rounded-lg"
@@ -41,8 +41,10 @@ export function AppShell({ children }: AppShellProps) {
             </span>
           </Link>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="order-2 w-full md:order-none md:ml-auto md:w-auto">
             <MainNav />
+          </div>
+          <div className="order-1 ml-auto md:order-none">
             <ThemeSelector />
           </div>
         </div>

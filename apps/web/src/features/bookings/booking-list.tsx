@@ -164,33 +164,35 @@ export function BookingList() {
                     Add to calendar
                   </Button>
                 )}
+                {canCancel(booking) && (
+                  <div className="ml-auto flex flex-wrap items-center gap-2">
+                    {confirming === booking.id ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm">Release these seats?</span>
+                        <Button
+                          disabled={cancel.isPending}
+                          onClick={() => cancel.mutate(booking.id)}
+                        >
+                          Yes, cancel
+                        </Button>
+                        <Button variant="secondary" onClick={() => setConfirming(null)}>
+                          Keep booking
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        variant="secondary"
+                        onClick={() => {
+                          cancel.reset();
+                          setConfirming(booking.id);
+                        }}
+                      >
+                        Cancel booking
+                      </Button>
+                    )}
+                  </div>
+                )}
               </div>
-
-              {canCancel(booking) && (
-                <div className="col-span-full border-t border-[var(--tix-border)] p-4 sm:px-5">
-                  {confirming === booking.id ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm">Release these seats?</span>
-                      <Button disabled={cancel.isPending} onClick={() => cancel.mutate(booking.id)}>
-                        Yes, cancel
-                      </Button>
-                      <Button variant="secondary" onClick={() => setConfirming(null)}>
-                        Keep booking
-                      </Button>
-                    </div>
-                  ) : (
-                    <Button
-                      variant="secondary"
-                      onClick={() => {
-                        cancel.reset();
-                        setConfirming(booking.id);
-                      }}
-                    >
-                      Cancel booking
-                    </Button>
-                  )}
-                </div>
-              )}
             </li>
           );
         })}
