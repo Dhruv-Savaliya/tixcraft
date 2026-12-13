@@ -136,6 +136,17 @@ describe('BookingsService.listMine (server-side keyset pagination)', () => {
     expect(page.nextCursor).toBeUndefined();
   });
 
+  it('filters by status in the database query, still scoped to the user', async () => {
+    const { service, booking } = setup();
+    booking.findMany.mockResolvedValue([]);
+
+    await service.listMine('u1', { status: 'CANCELLED' });
+
+    expect(booking.findMany.mock.calls[0][0].where).toEqual({
+      AND: [{ userId: 'u1' }, { status: 'CANCELLED' }],
+    });
+  });
+
   it('returns `limit` items and a cursor at the last one when more exist', async () => {
     const { service, booking } = setup();
     booking.findMany.mockResolvedValue([mine(3), mine(2), mine(1)]);

@@ -67,4 +67,16 @@ describe('GET /bookings/me pagination (e2e, server-side, mocked persistence)', (
     const res = await get('/api/bookings/me?cursor=garbage').expect(400);
     expect(res.body.code).toBe('VALIDATION_ERROR');
   });
+
+  it('passes a valid status filter to the query and rejects an unknown one with 400', async () => {
+    booking.findMany.mockResolvedValue([]);
+
+    await get('/api/bookings/me?status=CANCELLED').expect(200);
+    expect(JSON.stringify(booking.findMany.mock.calls[0][0].where)).toContain('CANCELLED');
+
+    booking.findMany.mockClear();
+    const bad = await get('/api/bookings/me?status=PENDING').expect(400);
+    expect(bad.body.code).toBe('VALIDATION_ERROR');
+    expect(booking.findMany).not.toHaveBeenCalled();
+  });
 });
