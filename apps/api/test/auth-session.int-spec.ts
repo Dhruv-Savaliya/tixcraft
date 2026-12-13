@@ -104,4 +104,35 @@ describe('Auth sessions against real PostgreSQL (integration)', () => {
       .send({ email: 's@example.com', password: 'Brand-new-pass-1' })
       .expect(200);
   });
+
+  it('stores the display name, returns it at login, and the database refuses a blank name', async () => {
+    const login = await freshLogin();
+    const token = login.body.accessToken as string;
+
+    const patched = await http()
+      .patch('/api/auth/me')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ name: '  Asha Patel ' })
+      .expect(200);
+    expect(patched.body.name).toBe('Asha Patel');
+
+    const again = await http()
+      .post('/api/auth/login')
+      .send({ email: 's@example.com', password: 'Secret123!' })
+      .expect(200);
+    expect(again.body.user.name).toBe('Asha Patel');
+
+    await http()
+      .patch('/api/auth/me')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ name: '   ' })
+      .expect(200)
+      .expect((res) => expect(res.body.name).toBeNull());
+
+    await expect(
+      prisma.client.$executeRawUnsafe(
+        "UPDATE users SET name = '   ' WHERE email = 's@example.com'",
+      ),
+    ).rejects.toThrow();
+  });
 });

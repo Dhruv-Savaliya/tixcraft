@@ -12,7 +12,7 @@ type TokenRow = {
   tokenHash: string;
   expiresAt: Date;
   revokedAt: Date | null;
-  user: { id: string; email: string; role: 'CUSTOMER' | 'ADMIN' };
+  user: { id: string; email: string; role: 'CUSTOMER' | 'ADMIN'; name?: string | null };
 };
 
 function setup(rows: TokenRow[] = []) {
@@ -40,7 +40,7 @@ function setup(rows: TokenRow[] = []) {
   return { service, refreshToken, jwt, rows };
 }
 
-const user = { id: 'u1', email: 'a@b.co', role: 'CUSTOMER' as const };
+const user = { id: 'u1', email: 'a@b.co', role: 'CUSTOMER' as const, name: null };
 
 function storedRow(raw: string, overrides: Partial<TokenRow> = {}): TokenRow {
   return {

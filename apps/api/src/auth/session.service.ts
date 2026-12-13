@@ -62,8 +62,8 @@ export class SessionService {
       await this.revokeFamily(record.familyId, now);
       throw unauthenticated();
     }
-    const { id, email, role } = record.user;
-    return this.issue({ id, email, role }, record.familyId);
+    const { id, email, role, name } = record.user;
+    return this.issue({ id, email, role, name: name ?? null }, record.familyId);
   }
 
   async end(rawToken: string): Promise<void> {

@@ -23,6 +23,13 @@ export class ChangePasswordDto {
   newPassword!: string;
 }
 
+export class UpdateProfileDto {
+  /** Blank clears the name. */
+  @IsString()
+  @MaxLength(80)
+  name!: string;
+}
+
 export class LoginDto {
   @IsEmail()
   email!: string;

@@ -33,6 +33,15 @@ export class AuthService {
     }
   }
 
+  /** Sets the display name for the signed-in user; blank clears it. */
+  async updateProfile(userId: string, name: string): Promise<UserSummary> {
+    const user = await this.prisma.client.user.update({
+      where: { id: userId },
+      data: { name: name.trim() || null },
+    });
+    return toSummary(user);
+  }
+
   async login(email: string, password: string): Promise<Session> {
     const user = await this.prisma.client.user.findUnique({
       where: { email: normalizeEmail(email) },
@@ -84,6 +93,16 @@ export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-function toSummary(user: { id: string; email: string; role: string }): UserSummary {
-  return { id: user.id, email: user.email, role: user.role as UserSummary['role'] };
+function toSummary(user: {
+  id: string;
+  email: string;
+  role: string;
+  name?: string | null;
+}): UserSummary {
+  return {
+    id: user.id,
+    email: user.email,
+    role: user.role as UserSummary['role'],
+    name: user.name ?? null,
+  };
 }

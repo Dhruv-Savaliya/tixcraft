@@ -23,6 +23,8 @@ export interface UserSummary {
   id: string;
   email: string;
   role: UserRole;
+  /** Optional display name chosen on the account page. */
+  name: string | null;
 }
 
 export interface LoginResponse {
