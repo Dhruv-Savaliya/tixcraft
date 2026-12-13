@@ -196,6 +196,7 @@ test.describe('Booking lifecycle (customer + admin)', () => {
 
     await test.step('admin sees it sold out, adds seats, then removes the event', async () => {
       await admin.goto('/admin/events');
+      await expect(admin.getByRole('region', { name: /overview/i })).toContainText('Revenue');
       const row = admin.getByRole('row', { name: new RegExp(eventName) });
       await expect(row).toContainText('Sold out');
       await row.getByRole('button', { name: 'Add seats' }).click();
@@ -213,6 +214,82 @@ test.describe('Booking lifecycle (customer + admin)', () => {
       await expect(page.getByText('No events found')).toBeVisible();
       await page.getByRole('link', { name: 'My bookings' }).click();
       await expect(page.getByRole('listitem').filter({ hasText: eventName })).toHaveCount(2);
+    });
+
+    await test.step('the status filter asks the server, and the ticket shows the booking reference', async () => {
+      const mine = () => page.getByRole('listitem').filter({ hasText: eventName });
+      await page.getByRole('radio', { name: 'Cancelled' }).click();
+      await expect(mine()).toHaveCount(1);
+      await expect(mine()).toContainText('Cancelled');
+      await page.getByRole('radio', { name: 'Confirmed' }).click();
+      await expect(mine()).toHaveCount(1);
+      await expect(mine()).toContainText('3 tickets');
+
+      await mine().getByRole('button', { name: 'View ticket' }).click();
+      const ticket = page.getByRole('dialog', { name: /ticket/i });
+      await expect(ticket).toContainText(eventName);
+      await expect(ticket).toContainText(
+        /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/,
+      );
+      await page.keyboard.press('Escape');
+      await expect(ticket).toHaveCount(0);
+    });
+  });
+});
+
+test.describe('Account settings', () => {
+  const email = `account-${runId}@example.com`;
+  const NEW_PASSWORD = 'Changed-pass-456';
+
+  test('name is saved, password change signs other devices out and the new password works', async ({
+    page,
+    browser,
+  }) => {
+    await register(page, email);
+    await logIn(page, email);
+    const otherDevice = await newSignedInPage(browser, email);
+
+    await test.step('save a display name and keep it across a reload', async () => {
+      await page.getByRole('link', { name: 'Account' }).click();
+      await page.getByLabel('Display name').fill('Journey Tester');
+      await page.getByRole('button', { name: 'Save name' }).click();
+      await expect(page.getByText('Name saved.')).toBeVisible();
+      await page.reload();
+      await expect(page.getByLabel('Display name')).toHaveValue('Journey Tester');
+    });
+
+    await test.step('a wrong current password is explained and nothing changes', async () => {
+      await page.getByLabel('Current password').fill('not-my-password');
+      await page.getByLabel('New password', { exact: true }).fill(NEW_PASSWORD);
+      await page.getByLabel('Confirm new password').fill(NEW_PASSWORD);
+      await page.getByRole('button', { name: 'Change password' }).click();
+      await expect(page.locator('form [role="alert"]')).toContainText(
+        'Current password is incorrect',
+      );
+      await expect(page.getByLabel('Display name')).toBeVisible();
+    });
+
+    await test.step('the right current password changes it and keeps this device signed in', async () => {
+      await page.getByLabel('Current password').fill(PASSWORD);
+      await page.getByRole('button', { name: 'Change password' }).click();
+      await expect(page.getByText(/password updated/i)).toBeVisible();
+      await page.reload();
+      await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
+    });
+
+    await test.step('the other device is signed out, the old password fails and the new one works', async () => {
+      await otherDevice.reload();
+      await expect(otherDevice).toHaveURL(/\/login/);
+
+      await logIn(otherDevice, email, NEW_PASSWORD);
+      await otherDevice.getByRole('button', { name: 'Log out' }).click();
+      await expect(otherDevice).toHaveURL(/\/login/);
+      await otherDevice.getByLabel('Email').fill(email);
+      await otherDevice.getByLabel('Password').fill(PASSWORD);
+      await otherDevice.getByRole('button', { name: 'Log in' }).click();
+      await expect(otherDevice.locator('form [role="alert"]')).toContainText(
+        'Invalid email or password',
+      );
     });
   });
 });

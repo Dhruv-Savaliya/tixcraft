@@ -3,6 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './tests/e2e',
   timeout: 30_000,
+  // A deployed free-tier API can need a while to wake up; local and CI runs keep the 5 s default.
+  expect: { timeout: process.env.PLAYWRIGHT_BASE_URL ? 20_000 : 5_000 },
   retries: 0,
   // 'github' turns failures into annotations that can be read without Actions log access.
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
