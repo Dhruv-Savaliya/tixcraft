@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { CalendarPlus, Check, Copy } from 'lucide-react';
+import { CalendarPlus, Check, Copy, Ticket } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import type { BookingResponse } from '@tixcraft/contracts';
@@ -16,6 +16,7 @@ import { cn } from '@/lib/cn';
 import { useRequireAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/authed-request';
 import { formatDateTime, formatInr } from '@/lib/format';
+import { TicketDialog } from './ticket-dialog';
 import { Segmented } from '@/components/ui/segmented';
 import { cancelBooking, listMyBookings, type BookingFilter } from '@/services/bookings';
 
@@ -29,6 +30,7 @@ export function BookingList() {
   const { token } = useRequireAuth();
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [ticket, setTicket] = useState<BookingResponse | null>(null);
   const [filter, setFilter] = useState<BookingFilter>('ALL');
   const [copied, setCopied] = useState<string | null>(null);
 
@@ -172,6 +174,12 @@ export function BookingList() {
                     Copied
                   </span>
                 )}
+                {booking.status === 'CONFIRMED' && (
+                  <Button variant="secondary" onClick={() => setTicket(booking)}>
+                    <Ticket className="size-4" aria-hidden="true" />
+                    View ticket
+                  </Button>
+                )}
                 {canCalendar(booking) && (
                   <Button variant="secondary" onClick={() => downloadIcs(booking)}>
                     <CalendarPlus className="size-4" aria-hidden="true" />
@@ -211,6 +219,7 @@ export function BookingList() {
           );
         })}
       </ul>
+      {ticket && <TicketDialog booking={ticket} onClose={() => setTicket(null)} />}
       <LoadMore hasMore={query.hasMore} loading={query.loadingMore} onClick={query.loadMore} />
     </div>
   );

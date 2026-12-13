@@ -144,3 +144,22 @@ h3 {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Print: show only the ticket, as plain black on white. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  [data-ticket-print],
+  [data-ticket-print] * {
+    visibility: visible;
+  }
+  [data-ticket-print] {
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: 100%;
+    padding: 1.5rem;
+    color: #000;
+    background: #fff;
+  }
+}
