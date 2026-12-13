@@ -4,6 +4,7 @@ import { securityHeaderRules } from './src/lib/security-headers';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  devIndicators: false,
   transpilePackages: ['@tixcraft/contracts'],
   async headers() {
     return securityHeaderRules();

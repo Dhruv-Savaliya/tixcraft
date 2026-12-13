@@ -9,6 +9,7 @@ import { Field } from '@/components/ui/field';
 import { PasswordField } from '@/components/ui/password-field';
 import { useAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/authed-request';
+import { safeReturnTo } from '@/lib/return-to';
 import { login } from '@/services/auth';
 import { AuthLayout } from './auth-layout';
 import { loginErrorMessage } from './auth-messages';
@@ -28,7 +29,7 @@ export function LoginForm() {
     mutationFn: () => login(email, password),
     onSuccess: (session) => {
       setSession(session);
-      router.push('/events');
+      router.push(safeReturnTo(params.get('returnTo')) ?? '/events');
     },
   });
 

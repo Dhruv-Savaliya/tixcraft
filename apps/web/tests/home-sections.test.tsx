@@ -49,14 +49,12 @@ describe('HomeSections', () => {
 });
 
 describe('SiteFooter', () => {
-  it('links to events, status and sign-in', () => {
+  it('links to events and about, with no system status', () => {
     render(<SiteFooter />);
     const nav = screen.getByRole('navigation', { name: /footer/i });
     expect(within(nav).getByRole('link', { name: 'Events' })).toHaveAttribute('href', '/events');
-    expect(within(nav).getByRole('link', { name: 'System status' })).toHaveAttribute(
-      'href',
-      '/status',
-    );
+    expect(within(nav).getByRole('link', { name: 'About' })).toHaveAttribute('href', '/about');
+    expect(within(nav).queryByRole('link', { name: /status/i })).not.toBeInTheDocument();
   });
 });
 

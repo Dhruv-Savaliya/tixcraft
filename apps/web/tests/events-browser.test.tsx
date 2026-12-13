@@ -122,11 +122,31 @@ describe('EventsBrowser', () => {
     expect(callsTo('/book')).toHaveLength(0);
   });
 
-  it('redirects to /login when there is no session', async () => {
+  it('lets a guest browse public events, and Book offers log in or create account with a safe return path', async () => {
     seedSession(null);
+    vi.mocked(fetch).mockImplementation(async (input) =>
+      String(input).includes('/auth/refresh')
+        ? apiError(401, 'UNAUTHENTICATED', 'x')
+        : json([sampleEvent()]),
+    );
+    const user = userEvent.setup();
     renderApp(<EventsBrowser />);
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/login'));
-    expect(fetch).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole('button', { name: 'Book Tech Conference' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('link', { name: 'Log in' })).toHaveAttribute(
+      'href',
+      '/login?returnTo=%2Fevents%3Fbook%3De1',
+    );
+    expect(within(dialog).getByRole('link', { name: 'Create account' })).toHaveAttribute(
+      'href',
+      '/register?returnTo=%2Fevents%3Fbook%3De1',
+    );
+    const urls = vi.mocked(fetch).mock.calls.map((c) => String(c[0]));
+    expect(urls.some((u) => u.includes('/public/events'))).toBe(true);
+    expect(urls.some((u) => /\/events(\?|\/search)/.test(u) && !u.includes('/public/'))).toBe(
+      false,
+    );
+    expect(push).not.toHaveBeenCalled();
   });
 
   it('pages on the server: Load more sends the cursor and appends the next page', async () => {

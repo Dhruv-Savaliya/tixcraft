@@ -26,21 +26,14 @@ describe('MainNav', () => {
     expect(screen.getByRole('link', { name: 'Events' })).not.toHaveAttribute('aria-current');
   });
 
-  it('shows only Log in and Create account to visitors, and Admin only to admins', () => {
+  it('shows visitors Events, About, Log in and Create account, and no system/status item', () => {
     seedSession(null);
     renderApp(<MainNav />);
+    expect(screen.getByRole('link', { name: 'Events' })).toHaveAttribute('href', '/events');
+    expect(screen.getByRole('link', { name: 'About' })).toHaveAttribute('href', '/about');
     expect(screen.getByRole('link', { name: 'Log in' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Create account' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Events' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /status/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
-  });
-
-  it('links Status to the status page and does not mark it active on the home page', () => {
-    seedSession(null);
-    renderApp(<MainNav />);
-
-    const status = screen.getByRole('link', { name: 'Status' });
-    expect(status).toHaveAttribute('href', '/status');
-    expect(status).not.toHaveAttribute('aria-current');
   });
 });

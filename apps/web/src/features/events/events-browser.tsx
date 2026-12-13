@@ -7,14 +7,16 @@ import { Button } from '@/components/ui/button';
 import { ErrorNotice } from '@/components/ui/error-notice';
 import { Field } from '@/components/ui/field';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useRequireAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/authed-request';
 import { formatInr, rupeesToMinor } from '@/lib/format';
 import { LoadMore } from '@/components/ui/load-more';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { Dialog } from '@/components/ui/dialog';
 import { usePagedQuery } from '@/hooks/use-paged-query';
-import { listEvents, type EventFilters } from '@/services/events';
+import { listEvents, listPublicEvents, type EventFilters } from '@/services/events';
+import { useSearchParams } from 'next/navigation';
+import { AuthChoiceDialog } from './auth-choice-dialog';
 import { BookingDialog } from './booking-dialog';
 import { usePreferences } from '@/hooks/use-preferences';
 import { recommendFor, uniqueCategories, weekendWindow } from '@/lib/discovery';
@@ -91,7 +93,11 @@ interface OpenBooking {
 }
 
 export function EventsBrowser() {
-  const { token } = useRequireAuth();
+  const { token, ready } = useAuth();
+  const guest = ready && !token;
+  const bookIntent = useSearchParams().get('book');
+  const [intentDismissed, setIntentDismissed] = useState(false);
+  const [authPrompt, setAuthPrompt] = useState<EventResponse | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [formApplied, setApplied] = useState<EventFilters>({});
   const [quick, setQuick] = useState<QuickState>(NO_QUICK);
@@ -112,9 +118,9 @@ export function EventsBrowser() {
   const defaultView = Object.keys(applied).length === 0;
 
   const query = usePagedQuery({
-    queryKey: ['events', applied],
-    fetchPage: (cursor) => listEvents(token ?? '', applied, cursor),
-    enabled: Boolean(token),
+    queryKey: ['events', guest ? 'public' : applied],
+    fetchPage: (cursor) => (token ? listEvents(token, applied, cursor) : listPublicEvents(cursor)),
+    enabled: ready,
   });
 
   // Remember every category seen so the chips do not vanish while a category filter is active.
@@ -132,6 +138,10 @@ export function EventsBrowser() {
   }
 
   const items = query.items ?? [];
+  const intentEvent =
+    token && bookIntent && !intentDismissed ? items.find((e) => e.id === bookIntent) : undefined;
+  const activeBooking: OpenBooking | null =
+    booking ?? (intentEvent ? { event: intentEvent, seatsKnown: true } : null);
   const isUpcoming = (e: { startsAt: string }) => new Date(e.startsAt).getTime() > now.getTime();
   const picks = recommendFor(items, preferences.prefs.categories, now);
   const savedIds = new Set(preferences.prefs.saved.map((e) => e.id));
@@ -144,6 +154,10 @@ export function EventsBrowser() {
     0;
 
   function openEvent(event: RailEvent) {
+    if (!token) {
+      setAuthPrompt({ ...event, seatsAvailable: event.seatsAvailable ?? 0 });
+      return;
+    }
     const fresh = items.find((e) => e.id === event.id);
     preferences.recordViewed(event);
     if (fresh) {
@@ -188,40 +202,52 @@ export function EventsBrowser() {
         </p>
       </header>
 
-      <DiscoveryBar quick={quick} categories={seen} onChange={onQuickChange} />
+      {guest ? (
+        <p className="rounded-xl border border-[var(--tix-border)] bg-[var(--tix-surface)] p-4 text-sm text-[var(--tix-muted)]">
+          You are browsing as a guest.{' '}
+          <Link href="/login" className="font-medium text-[var(--tix-primary)] underline">
+            Log in
+          </Link>{' '}
+          to search, filter, save events and book.
+        </p>
+      ) : (
+        <DiscoveryBar quick={quick} categories={seen} onChange={onQuickChange} />
+      )}
 
-      <form
-        onSubmit={onSearch}
-        aria-label="Search events"
-        className="space-y-4 rounded-2xl border border-[var(--tix-border)] bg-[var(--tix-surface)] p-4 sm:p-5"
-      >
-        <div className="grid items-end gap-3 sm:grid-cols-[1fr_auto]">
-          <Field label="Name" value={form.name} onChange={set('name')} />
-          <div className="flex gap-2">
-            <Button type="submit" className="flex-1 sm:flex-none">
-              Search
-            </Button>
-            <Button variant="secondary" onClick={onClear}>
-              Clear
-            </Button>
-          </div>
-        </div>
-        {mobile ? (
-          <Button variant="secondary" onClick={() => setDrawerOpen(true)}>
-            {activeFilters > 0 ? `Filters (${activeFilters})` : 'Filters'}
-          </Button>
-        ) : (
-          <details className="group">
-            <summary className="inline-flex min-h-10 cursor-pointer items-center rounded-lg px-1 text-sm font-medium text-[var(--tix-primary)] marker:content-none">
-              <span className="group-open:hidden">More filters</span>
-              <span className="hidden group-open:inline">Fewer filters</span>
-            </summary>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <ExtraFilters form={form} set={set} />
+      {!guest && (
+        <form
+          onSubmit={onSearch}
+          aria-label="Search events"
+          className="space-y-4 rounded-2xl border border-[var(--tix-border)] bg-[var(--tix-surface)] p-4 sm:p-5"
+        >
+          <div className="grid items-end gap-3 sm:grid-cols-[1fr_auto]">
+            <Field label="Name" value={form.name} onChange={set('name')} />
+            <div className="flex gap-2">
+              <Button type="submit" className="flex-1 sm:flex-none">
+                Search
+              </Button>
+              <Button variant="secondary" onClick={onClear}>
+                Clear
+              </Button>
             </div>
-          </details>
-        )}
-      </form>
+          </div>
+          {mobile ? (
+            <Button variant="secondary" onClick={() => setDrawerOpen(true)}>
+              {activeFilters > 0 ? `Filters (${activeFilters})` : 'Filters'}
+            </Button>
+          ) : (
+            <details className="group">
+              <summary className="inline-flex min-h-10 cursor-pointer items-center rounded-lg px-1 text-sm font-medium text-[var(--tix-primary)] marker:content-none">
+                <span className="group-open:hidden">More filters</span>
+                <span className="hidden group-open:inline">Fewer filters</span>
+              </summary>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <ExtraFilters form={form} set={set} />
+              </div>
+            </details>
+          )}
+        </form>
+      )}
 
       {drawerOpen && (
         <Dialog title="Filters" onClose={() => setDrawerOpen(false)}>
@@ -340,13 +366,15 @@ export function EventsBrowser() {
           ))}
         </Rail>
       )}
-      <InterestsPanel
-        categories={seen}
-        chosen={preferences.prefs.categories}
-        hasAnything={hasPersonalData}
-        onChange={preferences.setCategories}
-        onReset={preferences.reset}
-      />
+      {!guest && (
+        <InterestsPanel
+          categories={seen}
+          chosen={preferences.prefs.categories}
+          hasAnything={hasPersonalData}
+          onChange={preferences.setCategories}
+          onReset={preferences.reset}
+        />
+      )}
       {query.items && query.items.length > 0 && (
         <h2 className="text-2xl font-semibold">
           {defaultView ? 'All upcoming events' : 'Matching events'}
@@ -367,11 +395,15 @@ export function EventsBrowser() {
       )}
       <LoadMore hasMore={query.hasMore} loading={query.loadingMore} onClick={query.loadMore} />
 
-      {booking && (
+      {authPrompt && <AuthChoiceDialog event={authPrompt} onClose={() => setAuthPrompt(null)} />}
+      {activeBooking && (
         <BookingDialog
-          event={booking.event}
-          seatsKnown={booking.seatsKnown}
-          onClose={() => setBooking(null)}
+          event={activeBooking.event}
+          seatsKnown={activeBooking.seatsKnown}
+          onClose={() => {
+            setBooking(null);
+            setIntentDismissed(true);
+          }}
           onBooked={onBooked}
         />
       )}

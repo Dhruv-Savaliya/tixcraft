@@ -4,7 +4,7 @@ const LINKS = [
   { href: '/events', label: 'Events' },
   { href: '/login', label: 'Log in' },
   { href: '/register', label: 'Create account' },
-  { href: '/status', label: 'System status' },
+  { href: '/about', label: 'About' },
 ];
 
 export function SiteFooter() {

@@ -52,7 +52,8 @@ export function MainNav() {
         </>
       ) : (
         <>
-          <NavLink href="/status">Status</NavLink>
+          <NavLink href="/events">Events</NavLink>
+          <NavLink href="/about">About</NavLink>
           {ready && (
             <>
               <NavLink href="/login">Log in</NavLink>

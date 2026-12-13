@@ -1,4 +1,5 @@
 import type { BookingResponse, EventResponse } from '@tixcraft/contracts';
+import { apiRequestPage } from '@/lib/api-client';
 import { authedPage, authedRequest } from '@/lib/authed-request';
 
 export interface EventFilters {
@@ -44,6 +45,13 @@ export function listEvents(token: string, filters: EventFilters = {}, cursor?: s
     token,
     `${hasFilters ? '/events/search' : '/events'}?${params.toString()}`,
   );
+}
+
+/** Visitor discovery: separate read-only endpoint, no token, presentation fields only. */
+export function listPublicEvents(cursor?: string) {
+  const params = new URLSearchParams({ limit: String(EVENTS_PAGE_SIZE) });
+  if (cursor) params.set('cursor', cursor);
+  return apiRequestPage<EventResponse>(`/public/events?${params.toString()}`);
 }
 
 export const createEvent = (token: string, body: EventDetails & { seatsAvailable: number }) =>

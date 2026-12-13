@@ -1,5 +1,10 @@
+import { Suspense } from 'react';
 import { EventsBrowser } from '@/features/events/events-browser';
 
 export default function Page() {
-  return <EventsBrowser />;
+  return (
+    <Suspense>
+      <EventsBrowser />
+    </Suspense>
+  );
 }
